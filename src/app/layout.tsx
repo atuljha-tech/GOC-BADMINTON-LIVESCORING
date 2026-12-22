@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   title: 'GOC Sports — Badminton Tournament & Live Scoring',
   description:
     'Modern badminton tournament management, round-robin league fixtures, courtside live doubles scoring, and dynamic leaderboards.',
+  icons: {
+    icon: '/goc-logo.jpg',
+    shortcut: '/goc-logo.jpg',
+    apple: '/goc-logo.jpg',
+  },
 };
 
 export default function RootLayout({

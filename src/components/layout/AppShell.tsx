@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -11,7 +12,6 @@ import {
   Swords,
   Trophy,
 } from 'lucide-react';
-import { ShuttlecockSvg } from '@/components/ui/ShuttleIcon';
 import { cn } from '@/lib/utils/cn';
 import { useGocData } from '@/lib/storage/context';
 
@@ -51,8 +51,15 @@ function NavigationChrome() {
       <header className="no-print sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
         <div className="mx-auto max-w-7xl rounded-full bg-white/90 backdrop-blur-md border-2 border-[#17182C]/10 shadow-lg shadow-[#17182C]/5 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-10 h-10 rounded-full bg-[#2638C7] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <ShuttlecockSvg className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-[#17182C] border-2 border-[#2638C7]/25 shadow-sm group-hover:scale-105 transition-transform shrink-0">
+              <Image
+                src="/goc-logo.jpg"
+                alt="GOC Badminton Tournament Logo"
+                width={40}
+                height={40}
+                className="w-full h-full object-cover"
+                priority
+              />
             </div>
             <div className="leading-none">
               <span className="font-display text-2xl font-extrabold uppercase tracking-tight text-[#17182C]">
