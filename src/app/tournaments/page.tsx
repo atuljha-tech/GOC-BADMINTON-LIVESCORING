@@ -1,0 +1,198 @@
+'use client';
+
+import React, { Suspense, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useGocData } from '@/lib/storage/context';
+import { calculateTournamentStandings } from '@/lib/tournament/standings';
+import { TournamentWizard } from '@/components/tournaments/TournamentWizard';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { formatDate } from '@/lib/utils/format';
+import { Calendar, MapPin, Plus, Sparkles, Trash2, Trophy, X } from 'lucide-react';
+
+function TournamentsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isHydrated, tournaments, deleteTournament, loadDemoTournament } = useGocData();
+
+  const [showWizard, setShowWizard] = useState(() => searchParams.get('new') === '1');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const handleLoadDemo = async () => {
+    const demo = await loadDemoTournament();
+    router.push(`/tournaments/${demo.id}`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <Badge variant="coral" className="mb-2">
+            TOURNAMENT ENGINE
+          </Badge>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold uppercase text-[#17182C] leading-none">
+            Tournaments
+          </h1>
+          <p className="mt-1.5 text-sm text-[#17182C]/70">
+            Organise round-robin leagues, 5-player rotations, cumulative points tables, and finals.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button variant="outline" onClick={handleLoadDemo}>
+            <Sparkles className="w-4 h-4 text-[#2638C7]" />
+            <span>Load Demo Cup</span>
+          </Button>
+          <Button
+            variant={showWizard ? 'outline' : 'coral'}
+            size="lg"
+            onClick={() => setShowWizard((v) => !v)}
+          >
+            {showWizard ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{showWizard ? 'Close Wizard' : 'Create Tournament'}</span>
+          </Button>
+        </div>
+      </div>
+
+      {showWizard && (
+        <TournamentWizard
+          onCreated={(created) => {
+            setShowWizard(false);
+            router.push(`/tournaments/${created.id}`);
+          }}
+          onCancel={() => setShowWizard(false)}
+        />
+      )}
+
+      {!isHydrated ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="h-44 animate-pulse bg-white/60" />
+          <Card className="h-44 animate-pulse bg-white/60" />
+        </div>
+      ) : tournaments.length === 0 && !showWizard ? (
+        <EmptyState
+          title="No Tournaments Yet"
+          description="Use the 4-step Tournament Wizard to launch a 4-team Round Robin league or load the GOC Demo Cup."
+          action={
+            <>
+              <Button variant="coral" onClick={() => setShowWizard(true)}>
+                <Trophy className="w-4 h-4" />
+                <span>Create Tournament</span>
+              </Button>
+              <Button variant="outline" onClick={handleLoadDemo}>
+                <Sparkles className="w-4 h-4" />
+                <span>Load Demo Cup</span>
+              </Button>
+            </>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {tournaments.map((t) => {
+            const completedCount = t.fixtures.filter((f) => f.status === 'completed').length;
+            const standings = calculateTournamentStandings(t);
+            const champion = t.teams.find((tm) => tm.id === t.championTeamId);
+
+            return (
+              <Card key={t.id} interactive className="p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={t.status === 'completed' ? 'lime' : 'blue'}>
+                        {t.status === 'completed'
+                          ? `CHAMPION: ${champion?.name ?? 'CROWNED'}`
+                          : t.status === 'finals_ready' || t.status === 'finals_live'
+                          ? 'FINALS STAGE'
+                          : 'LEAGUE STAGE'}
+                      </Badge>
+                      <span className="text-xs font-bold text-[#17182C]/60">
+                        {t.format.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteId(t.id)}
+                      aria-label="Delete tournament"
+                      className="w-8 h-8 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-[#17182C]">
+                    {t.name}
+                  </h2>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-bold text-[#17182C]/65">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {formatDate(t.date)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {t.venue}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-[#F5F2E8] p-3 text-center">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase text-[#17182C]/55">
+                        Teams
+                      </div>
+                      <div className="font-display text-2xl font-extrabold">{t.teams.length}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase text-[#17182C]/55">
+                        Fixtures
+                      </div>
+                      <div className="font-display text-2xl font-extrabold">
+                        {completedCount}/{t.fixtures.length}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase text-[#17182C]/55">
+                        Leader
+                      </div>
+                      <div className="text-xs font-extrabold truncate pt-1 text-[#2638C7]">
+                        {standings[0]?.team.name ?? '—'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <Link href={`/tournaments/${t.id}`}>
+                  <Button variant="primary" size="md" fullWidth>
+                    <span>Open Tournament Dashboard</span>
+                  </Button>
+                </Link>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        onClose={() => setDeleteId(null)}
+        onConfirm={() => {
+          if (deleteId) void deleteTournament(deleteId);
+        }}
+        title="Delete Tournament?"
+        description="This permanently removes the tournament, all fixtures, sets, and leaderboards."
+        confirmLabel="Delete Tournament"
+      />
+    </div>
+  );
+}
+
+export default function TournamentsPage() {
+  return (
+    <Suspense fallback={<Card className="h-64 animate-pulse bg-white/60" />}>
+      <TournamentsContent />
+    </Suspense>
+  );
+}

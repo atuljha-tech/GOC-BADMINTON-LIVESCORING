@@ -1,0 +1,169 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Fixture, Tournament } from '@/types';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { TeamAvatar } from '@/components/ui/ShuttleIcon';
+import { Edit3, Play, Trophy } from 'lucide-react';
+import { EditScoreModal } from './EditScoreModal';
+
+export function TournamentFixturesTab({
+  tournament,
+  onScoreFixture,
+  onEditFixtureSave,
+}: {
+  tournament: Tournament;
+  onScoreFixture: (fixtureId: string) => void;
+  onEditFixtureSave: (updatedFixture: Fixture) => void;
+}) {
+  const [editingFixture, setEditingFixture] = useState<Fixture | null>(null);
+  const teamMap = new Map(tournament.teams.map((t) => [t.id, t]));
+
+  const allFixtures = [
+    ...tournament.fixtures,
+    ...(tournament.finalFixture ? [tournament.finalFixture] : []),
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase">
+            Tournament Fixtures
+          </h2>
+          <p className="text-xs text-[#17182C]/65">
+            Each league fixture consists of {tournament.config.setsPerFixture} doubles sets. Both
+            teams earn their actual cumulative points scored.
+          </p>
+        </div>
+        <Badge variant="lavender">{allFixtures.length} Total Fixtures</Badge>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {allFixtures.map((fixture) => {
+          const teamA = teamMap.get(fixture.teamAId);
+          const teamB = teamMap.get(fixture.teamBId);
+          if (!teamA || !teamB) return null;
+
+          const winnerName =
+            fixture.winnerSide === 'A'
+              ? teamA.name
+              : fixture.winnerSide === 'B'
+              ? teamB.name
+              : fixture.isTie
+              ? 'Tied'
+              : null;
+
+          return (
+            <Card
+              key={fixture.id}
+              className={
+                fixture.stage === 'final'
+                  ? 'p-5 border-2 border-[#C9F34B] bg-[#17182C] text-white'
+                  : 'p-5'
+              }
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  {fixture.stage === 'final' ? (
+                    <Badge variant="lime">
+                      <Trophy className="w-3.5 h-3.5" />
+                      GRAND FINAL
+                    </Badge>
+                  ) : (
+                    <span className="rounded-full bg-[#F5F2E8] text-[#17182C] px-2.5 py-0.5 text-[11px] font-extrabold">
+                      #{fixture.order} • {fixture.roundLabel || 'League'}
+                    </span>
+                  )}
+                </div>
+
+                {fixture.status === 'live' ? (
+                  <Badge variant="live">LIVE</Badge>
+                ) : fixture.status === 'completed' ? (
+                  <Badge variant="lime">COMPLETED</Badge>
+                ) : (
+                  <Badge variant="neutral">UPCOMING</Badge>
+                )}
+              </div>
+
+              {/* Teams & Aggregate Score */}
+              <div className="flex items-center justify-between gap-3 my-3">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <TeamAvatar team={teamA} size="sm" />
+                  <span className="font-extrabold text-sm truncate">{teamA.name}</span>
+                </div>
+
+                <div className="rounded-2xl bg-[#C9F34B] text-[#17182C] px-3.5 py-1.5 font-display text-2xl font-extrabold tabular-nums shrink-0">
+                  {fixture.aggregateScoreA} - {fixture.aggregateScoreB}
+                </div>
+
+                <div className="flex items-center gap-2.5 min-w-0 flex-1 justify-end">
+                  <span className="font-extrabold text-sm truncate text-right">{teamB.name}</span>
+                  <TeamAvatar team={teamB} size="sm" />
+                </div>
+              </div>
+
+              {/* Set-by-set pills */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-current/10">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {fixture.sets.map((s) => (
+                    <span
+                      key={s.id}
+                      className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-bold"
+                    >
+                      Set {s.setNumber}: {s.teamAScore}-{s.teamBScore}
+                    </span>
+                  ))}
+                  {winnerName && (
+                    <span className="text-[11px] font-extrabold text-[#2638C7]">
+                      {fixture.stage === 'final' ? '' : `• ${winnerName}`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {fixture.status !== 'upcoming' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={fixture.stage === 'final' ? 'bg-white text-[#17182C]' : ''}
+                      onClick={() => setEditingFixture(fixture)}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </Button>
+                  )}
+                  <Button
+                    variant={fixture.status === 'live' ? 'lime' : 'primary'}
+                    size="sm"
+                    onClick={() => onScoreFixture(fixture.id)}
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>
+                      {fixture.status === 'completed'
+                        ? 'Review'
+                        : fixture.status === 'live'
+                        ? 'Resume'
+                        : 'Score Live'}
+                    </span>
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <EditScoreModal
+        open={Boolean(editingFixture)}
+        onClose={() => setEditingFixture(null)}
+        fixture={editingFixture}
+        teamA={editingFixture ? teamMap.get(editingFixture.teamAId) : undefined}
+        teamB={editingFixture ? teamMap.get(editingFixture.teamBId) : undefined}
+        onSave={onEditFixtureSave}
+      />
+    </div>
+  );
+}
