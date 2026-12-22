@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { ShuttlecockSvg, TeamAvatar } from '@/components/ui/ShuttleIcon';
+import { TeamAvatar } from '@/components/ui/ShuttleIcon';
 import { formatDate } from '@/lib/utils/format';
 import {
   ArrowRight,
@@ -22,7 +22,6 @@ import {
   Swords,
   Trash2,
   Trophy,
-  Zap,
 } from 'lucide-react';
 
 export function DashboardView() {
@@ -106,86 +105,45 @@ export function DashboardView() {
     <div className="space-y-6">
       {/* Hero Banner */}
       <section className="relative overflow-hidden rounded-[32px] bg-[#2638C7] text-white court-grid-bg p-6 sm:p-10 shadow-xl shadow-[#2638C7]/20">
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-8 space-y-4">
+        <div className="relative z-10 max-w-3xl space-y-4">
+          {stats.totalLiveCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="lime">
-                <Zap className="w-3.5 h-3.5" />
-                GOC SPORTS COURTSIDE ENGINE
-              </Badge>
-              {stats.totalLiveCount > 0 && (
-                <Badge variant="live">{stats.totalLiveCount} LIVE ON COURT</Badge>
-              )}
+              <Badge variant="live">{stats.totalLiveCount} LIVE ON COURT</Badge>
             </div>
+          )}
 
-            <h1 className="font-display text-4xl sm:text-6xl font-extrabold uppercase leading-[0.95] tracking-tight">
-              Every point tells a story.
-            </h1>
+          <h1 className="font-display text-4xl sm:text-6xl font-extrabold uppercase leading-[0.95] tracking-tight">
+            Every point tells a story.
+          </h1>
 
-            <p className="max-w-2xl text-base sm:text-lg text-white/85 font-medium leading-relaxed">
-              Create matches, organise tournaments, track every smash and crown your champions.
-            </p>
+          <p className="max-w-2xl text-base sm:text-lg text-white/85 font-medium leading-relaxed">
+            Create matches, organise tournaments, track every smash and crown your champions.
+          </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link href="/matches?new=1">
-                <Button variant="lime" size="lg">
-                  <Swords className="w-5 h-5" />
-                  <span>Start Quick Match</span>
-                </Button>
-              </Link>
-              <Link href="/tournaments?new=1">
-                <Button variant="coral" size="lg">
-                  <Trophy className="w-5 h-5" />
-                  <span>Create Tournament</span>
-                </Button>
-              </Link>
-              {isHydrated && tournaments.length === 0 && (
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={handleLoadDemo}
-                  className="bg-white/10 text-white border-white/30 hover:bg-white hover:text-[#17182C]"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Load Demo Tournament</span>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Decorative Neo-Bubble Court Graphic */}
-          <div className="lg:col-span-4 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[290px] rounded-[28px] bg-[#17182C] p-5 border-2 border-white/15 shadow-2xl">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C9F34B]">
-                  Live Format Preview
-                </span>
-                <div className="w-9 h-9 rounded-full bg-[#C9F34B] flex items-center justify-center animate-float-slow">
-                  <ShuttlecockSvg className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 mb-3">
-                <div className="rounded-2xl bg-white/10 p-3 text-center">
-                  <div className="text-[10px] font-bold uppercase text-white/65">Set Target</div>
-                  <div className="font-display text-3xl font-extrabold text-[#C9F34B]">15</div>
-                </div>
-                <div className="rounded-2xl bg-white/10 p-3 text-center">
-                  <div className="text-[10px] font-bold uppercase text-white/65">League Sets</div>
-                  <div className="font-display text-3xl font-extrabold text-white">2x</div>
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#E6E1F6] text-[#17182C] p-3 flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] font-extrabold uppercase text-[#2638C7]">
-                    Ranking Mode
-                  </div>
-                  <div className="text-xs font-extrabold">Cumulative Points</div>
-                </div>
-                <span className="rounded-full bg-[#17182C] text-[#C9F34B] px-2.5 py-1 text-[10px] font-extrabold">
-                  TOP 2 FINAL
-                </span>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link href="/matches?new=1">
+              <Button variant="lime" size="lg">
+                <Swords className="w-5 h-5" />
+                <span>Start Quick Match</span>
+              </Button>
+            </Link>
+            <Link href="/tournaments?new=1">
+              <Button variant="coral" size="lg">
+                <Trophy className="w-5 h-5" />
+                <span>Create Tournament</span>
+              </Button>
+            </Link>
+            {isHydrated && tournaments.length === 0 && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleLoadDemo}
+                className="bg-white/10 text-white border-white/30 hover:bg-white hover:text-[#17182C]"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Load Demo Tournament</span>
+              </Button>
+            )}
           </div>
         </div>
       </section>

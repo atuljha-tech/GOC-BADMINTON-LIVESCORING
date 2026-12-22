@@ -1,27 +1,31 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BookOpen,
   History,
   LayoutDashboard,
   Medal,
+  Menu,
   Settings,
   Swords,
   Trophy,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useGocData } from '@/lib/storage/context';
 
 const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-  { href: '/matches', label: 'Individual Match', shortLabel: 'Match', icon: Swords },
-  { href: '/tournaments', label: 'Tournaments', shortLabel: 'Tourneys', icon: Trophy },
-  { href: '/leaderboards', label: 'Leaderboards', shortLabel: 'Leaders', icon: Medal },
-  { href: '/history', label: 'Match History', shortLabel: 'History', icon: History },
-  { href: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/matches', label: 'Individual Match', icon: Swords },
+  { href: '/tournaments', label: 'Tournaments', icon: Trophy },
+  { href: '/leaderboards', label: 'Leaderboards', icon: Medal },
+  { href: '/history', label: 'Match History', icon: History },
+  { href: '/badminton-rules', label: 'Badminton Rules', icon: BookOpen },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -34,6 +38,7 @@ function isRouteActive(pathname: string, href: string): boolean {
 function NavigationChrome() {
   const pathname = usePathname() || '/';
   const { tournaments, individualMatches } = useGocData();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const liveCount =
     individualMatches.filter((m) => m.status === 'live').length +
@@ -46,11 +51,15 @@ function NavigationChrome() {
     );
 
   return (
-    <>
-      {/* Top Desktop & Tablet Header */}
-      <header className="no-print sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
-        <div className="mx-auto max-w-7xl rounded-full bg-white/90 backdrop-blur-md border-2 border-[#17182C]/10 shadow-lg shadow-[#17182C]/5 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+    <header className="no-print sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
+      <div className="mx-auto max-w-7xl relative">
+        <div className="rounded-full bg-white/95 backdrop-blur-md border-2 border-[#17182C]/10 shadow-lg shadow-[#17182C]/5 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+          {/* Brand */}
+          <Link
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-2.5 shrink-0 group"
+          >
             <div className="w-10 h-10 rounded-full overflow-hidden bg-[#17182C] border-2 border-[#2638C7]/25 shadow-sm group-hover:scale-105 transition-transform shrink-0">
               <Image
                 src="/goc-logo.jpg"
@@ -81,27 +90,27 @@ function NavigationChrome() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-all',
+                    'flex items-center gap-1.5 rounded-full px-3 xl:px-3.5 py-2 text-xs xl:text-sm font-bold transition-all whitespace-nowrap',
                     active
                       ? 'bg-[#C9F34B] text-[#17182C] shadow-xs border border-[#17182C]/15'
                       : 'text-[#17182C]/75 hover:text-[#17182C] hover:bg-[#F5F2E8]'
                   )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Status Pill */}
+          {/* Right Controls: Live/CTA + Mobile Top-Right Menu Button */}
           <div className="flex items-center gap-2 shrink-0">
             {liveCount > 0 ? (
               <Link
                 href="/tournaments"
-                className="inline-flex items-center gap-2 rounded-full bg-[#C9F34B] border border-[#17182C]/15 px-3.5 py-1.5 text-xs font-extrabold text-[#17182C] shadow-xs hover:brightness-95"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#C9F34B] border border-[#17182C]/15 px-3 py-1.5 text-xs font-extrabold text-[#17182C] shadow-xs hover:brightness-95"
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-[#F16C50] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#F16C50] animate-pulse" />
                 <span>{liveCount} LIVE</span>
               </Link>
             ) : (
@@ -113,38 +122,90 @@ function NavigationChrome() {
                 <span>Quick Match</span>
               </Link>
             )}
+
+            {/* Mobile / Tablet Top-Right Hamburger Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-[#17182C] text-white px-3.5 py-2 text-xs font-extrabold shadow-sm cursor-pointer hover:bg-[#252745] transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <>
+                  <X className="w-4 h-4 text-[#C9F34B]" />
+                  <span>Close</span>
+                </>
+              ) : (
+                <>
+                  <Menu className="w-4 h-4 text-[#C9F34B]" />
+                  <span>Menu</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
-      </header>
 
-      {/* Mobile / Tablet Floating Bottom Pill Nav (Sportbuddy inspired) */}
-      <nav
-        className="no-print lg:hidden fixed bottom-3 left-3 right-3 z-40 mx-auto max-w-xl"
-        aria-label="Mobile navigation"
-      >
-        <div className="rounded-full bg-[#17182C] text-white p-1.5 shadow-2xl shadow-[#17182C]/35 border border-white/10 flex items-center justify-between gap-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 rounded-full py-2 px-2 text-[11px] sm:text-xs font-bold transition-all',
-                  active
-                    ? 'bg-[#C9F34B] text-[#17182C] shadow-sm'
-                    : 'text-white/70 hover:text-white'
-                )}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate max-w-[54px] sm:max-w-none">{item.shortLabel}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+        {/* Mobile Top-Right Dropdown Menu Panel */}
+        {mobileMenuOpen && (
+          <>
+            <div
+              className="lg:hidden fixed inset-0 z-30 bg-[#17182C]/25 backdrop-blur-[1px]"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <nav
+              aria-label="Mobile navigation"
+              className="lg:hidden absolute right-0 top-[calc(100%+10px)] z-40 w-full max-w-xs rounded-[28px] bg-[#17182C] text-white p-3 shadow-2xl shadow-[#17182C]/35 border-2 border-white/15 space-y-1.5"
+            >
+              <div className="px-3 py-1.5 flex items-center justify-between border-b border-white/10 mb-1">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C9F34B]">
+                  All Pages
+                </span>
+                <span className="text-[10px] font-bold text-white/55">GOC Sports</span>
+              </div>
+
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all',
+                      active
+                        ? 'bg-[#C9F34B] text-[#17182C]'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {active && (
+                      <span className="text-[10px] font-extrabold uppercase">Active</span>
+                    )}
+                  </Link>
+                );
+              })}
+
+              <div className="pt-2 mt-1 border-t border-white/10">
+                <Link
+                  href="/matches?new=1"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-[#2638C7] hover:bg-[#1e2ea6] text-white py-2.5 px-4 text-xs font-extrabold transition-colors"
+                >
+                  <Swords className="w-4 h-4" />
+                  <span>Start Quick Match</span>
+                </Link>
+              </div>
+            </nav>
+          </>
+        )}
+      </div>
+    </header>
   );
 }
 
@@ -161,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NavigationChrome />
       </Suspense>
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 pt-4 pb-24 lg:pb-12">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 pt-4 pb-12">
         {children}
       </main>
     </div>
