@@ -368,7 +368,7 @@ export default function BadmintonRulesPage() {
 
       {/* GOC TOURNAMENT OFFICIAL LEAGUE RULES */}
       {showGoc && (
-        <Card tone="navy" className="p-6 sm:p-8 space-y-5 border-2 border-[#C9F34B]">
+        <Card className="p-6 sm:p-8 space-y-5 bg-[#17182C] text-white border-2 border-[#C9F34B]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <Badge variant="lime" className="mb-2">
@@ -378,52 +378,59 @@ export default function BadmintonRulesPage() {
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase text-white leading-none">
                 GOC Official League Rules
               </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-white/75">
+                Designed so every squad player gets court time and every single point counts toward
+                the championship.
+              </p>
             </div>
-            <Scale className="w-8 h-8 text-[#C9F34B]" />
+            <div className="w-12 h-12 rounded-2xl bg-[#C9F34B]/15 flex items-center justify-center shrink-0">
+              <Scale className="w-7 h-7 text-[#C9F34B]" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
-            <div className="rounded-2xl bg-white/10 p-4 space-y-1.5">
-              <div className="font-extrabold text-[#C9F34B] uppercase">
+            <div className="rounded-2xl bg-white/10 border border-white/10 p-4 sm:p-5 space-y-2">
+              <div className="font-display text-xl font-extrabold text-[#C9F34B] uppercase">
                 1. Two 15-Point Doubles Sets
               </div>
-              <p className="text-white/85 leading-relaxed">
+              <p className="text-white/90 leading-relaxed">
                 Every Round Robin league fixture consists of <strong>2 doubles sets</strong> played
-                to <strong>15 points each</strong> (configurable by the organiser). Aggregate score
-                across Set 1 + Set 2 determines the fixture winner.
+                to <strong>15 points each</strong> (configurable by the organiser). The combined
+                aggregate score across Set 1 + Set 2 determines the fixture winner.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 p-4 space-y-1.5">
-              <div className="font-extrabold text-[#C9F34B] uppercase">
+            <div className="rounded-2xl bg-white/10 border border-white/10 p-4 sm:p-5 space-y-2">
+              <div className="font-display text-xl font-extrabold text-[#C9F34B] uppercase">
                 2. Mandatory Squad Participation
               </div>
-              <p className="text-white/85 leading-relaxed">
-                Every squad player must play in at least one set of every league fixture. Any
-                substitute sitting out Set 1 is rotated into Set 2 unless the organiser explicitly
-                records an override.
+              <p className="text-white/90 leading-relaxed">
+                Every squad member must play in at least one set of every league fixture. Players
+                who sit out Set 1 as substitutes rotate into Set 2 unless the organiser explicitly
+                approves an override.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 p-4 space-y-1.5">
-              <div className="font-extrabold text-[#C9F34B] uppercase">
+            <div className="rounded-2xl bg-white/10 border border-white/10 p-4 sm:p-5 space-y-2">
+              <div className="font-display text-xl font-extrabold text-[#C9F34B] uppercase">
                 3. Cumulative Points Table (No Bonus Points)
               </div>
-              <p className="text-white/85 leading-relaxed">
-                Teams do <strong>not</strong> receive 2-point win bonuses. Every single rally point
-                scored in Set 1 and Set 2 is added directly to the team&apos;s tournament total—so
-                every point matters!
+              <p className="text-white/90 leading-relaxed">
+                Teams do <strong>not</strong> receive 2-point match-win bonuses. Every single rally
+                point scored in Set 1 and Set 2 is added directly to the team&apos;s tournament
+                total (e.g., 15 + 12 = <strong>27 points</strong>).
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 p-4 space-y-1.5">
-              <div className="font-extrabold text-[#C9F34B] uppercase">
+            <div className="rounded-2xl bg-white/10 border border-white/10 p-4 sm:p-5 space-y-2">
+              <div className="font-display text-xl font-extrabold text-[#C9F34B] uppercase">
                 4. Top 2 Finals &amp; Tiebreakers
               </div>
-              <p className="text-white/85 leading-relaxed">
+              <p className="text-white/90 leading-relaxed">
                 The <strong>Top 2 teams</strong> on cumulative points qualify for the Grand Final.
-                Ties break by: 1) Point Difference → 2) Points Ratio → 3) Head-to-Head Points →
-                4) Organiser Decision.
+                Ties break in order: <strong>1) Point Difference</strong> →{' '}
+                <strong>2) Points Ratio</strong> → <strong>3) Head-to-Head Points</strong> →{' '}
+                <strong>4) Organiser Decision</strong>.
               </p>
             </div>
           </div>
