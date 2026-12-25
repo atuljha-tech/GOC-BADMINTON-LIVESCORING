@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { calculateTournamentStandings } from '@/lib/tournament/standings';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +27,7 @@ import {
 
 export function DashboardView() {
   const router = useRouter();
+  const { isScorer } = useAuth();
   const {
     isHydrated,
     tournaments,
@@ -121,28 +123,47 @@ export function DashboardView() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link href="/matches?new=1">
-              <Button variant="lime" size="lg">
-                <Swords className="w-5 h-5" />
-                <span>Start Quick Match</span>
-              </Button>
-            </Link>
-            <Link href="/tournaments?new=1">
-              <Button variant="coral" size="lg">
-                <Trophy className="w-5 h-5" />
-                <span>Create Tournament</span>
-              </Button>
-            </Link>
-            {isHydrated && tournaments.length === 0 && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={handleLoadDemo}
-                className="bg-white/10 text-white border-white/30 hover:bg-white hover:text-[#17182C]"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Load Demo Tournament</span>
-              </Button>
+            {isScorer ? (
+              <>
+                <Link href="/matches?new=1">
+                  <Button variant="lime" size="lg">
+                    <Swords className="w-5 h-5" />
+                    <span>Start Quick Match</span>
+                  </Button>
+                </Link>
+                <Link href="/tournaments?new=1">
+                  <Button variant="coral" size="lg">
+                    <Trophy className="w-5 h-5" />
+                    <span>Create Tournament</span>
+                  </Button>
+                </Link>
+                {isHydrated && tournaments.length === 0 && (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={handleLoadDemo}
+                    className="bg-white/10 text-white border-white/30 hover:bg-white hover:text-[#17182C]"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Load Demo Tournament</span>
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <Link href="/tournaments">
+                  <Button variant="lime" size="lg">
+                    <Trophy className="w-5 h-5" />
+                    <span>View Live Tournaments</span>
+                  </Button>
+                </Link>
+                <Link href="/leaderboards">
+                  <Button variant="coral" size="lg">
+                    <Swords className="w-5 h-5" />
+                    <span>View Leaderboards</span>
+                  </Button>
+                </Link>
+              </>
             )}
           </div>
         </div>
@@ -187,10 +208,10 @@ export function DashboardView() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-[#17182C]/10 flex items-center justify-between gap-3">
-            <Link href="/matches?new=1" className="w-full">
+            <Link href={isScorer ? '/matches?new=1' : '/matches'} className="w-full">
               <Button variant="primary" size="lg" fullWidth>
-                <Plus className="w-4 h-4" />
-                <span>Start Individual Match</span>
+                {isScorer ? <Plus className="w-4 h-4" /> : <Swords className="w-4 h-4" />}
+                <span>{isScorer ? 'Start Individual Match' : 'View Individual Matches'}</span>
                 <ArrowRight className="w-4 h-4 ml-auto" />
               </Button>
             </Link>
@@ -234,10 +255,10 @@ export function DashboardView() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-[#17182C]/10 flex items-center justify-between gap-3">
-            <Link href="/tournaments?new=1" className="w-full">
+            <Link href={isScorer ? '/tournaments?new=1' : '/tournaments'} className="w-full">
               <Button variant="coral" size="lg" fullWidth>
                 <Trophy className="w-4 h-4" />
-                <span>Launch Tournament Wizard</span>
+                <span>{isScorer ? 'Launch Tournament Wizard' : 'Browse Tournaments'}</span>
                 <ArrowRight className="w-4 h-4 ml-auto" />
               </Button>
             </Link>
@@ -302,15 +323,19 @@ export function DashboardView() {
             <div>
               <p className="font-bold text-sm text-[#17182C]">No live matches on court right now.</p>
               <p className="text-xs text-[#17182C]/65 mt-0.5">
-                Start a Quick Match or open a tournament fixture to begin live scoring.
+                {isScorer
+                  ? 'Start a Quick Match or open a tournament fixture to begin live scoring.'
+                  : 'Check back once a scorer starts a live match or browse completed results.'}
               </p>
             </div>
-            <Link href="/matches?new=1">
-              <Button variant="lime" size="sm">
-                <Plus className="w-4 h-4" />
-                <span>Start Match</span>
-              </Button>
-            </Link>
+            {isScorer && (
+              <Link href="/matches?new=1">
+                <Button variant="lime" size="sm">
+                  <Plus className="w-4 h-4" />
+                  <span>Start Match</span>
+                </Button>
+              </Link>
+            )}
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -322,16 +347,18 @@ export function DashboardView() {
                     <span className="text-xs font-bold text-[#17182C]/60">
                       Target {m.targetPoints}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({ kind: 'match', id: m.id, name: m.name })
-                      }
-                      aria-label={`Delete ${m.name}`}
-                      className="w-7 h-7 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {isScorer && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({ kind: 'match', id: m.id, name: m.name })
+                        }
+                        aria-label={`Delete ${m.name}`}
+                        className="w-7 h-7 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 sm:gap-3">
@@ -350,7 +377,7 @@ export function DashboardView() {
                 <div className="mt-4">
                   <Link href={`/matches/${m.id}`}>
                     <Button variant="primary" size="sm" fullWidth>
-                      <span>Resume Live Scoring</span>
+                      <span>{isScorer ? 'Resume Live Scoring' : 'Watch Live Score'}</span>
                     </Button>
                   </Link>
                 </div>
@@ -379,7 +406,7 @@ export function DashboardView() {
                 <div className="mt-4">
                   <Link href={`/tournaments/${tournament.id}?tab=scoring&fixture=${fixture.id}`}>
                     <Button variant="primary" size="sm" fullWidth>
-                      <span>Open Courtside Scorer</span>
+                      <span>{isScorer ? 'Open Courtside Scorer' : 'Watch Live Score'}</span>
                     </Button>
                   </Link>
                 </div>
@@ -408,19 +435,23 @@ export function DashboardView() {
             <Card className="p-6 text-center bg-white/80">
               <p className="font-bold text-sm">No tournaments created yet.</p>
               <p className="text-xs text-[#17182C]/65 mt-1">
-                Create your own 4-team Round Robin tournament or load the sample GOC Demo Cup.
+                {isScorer
+                  ? 'Create your own 4-team Round Robin tournament or load the sample GOC Demo Cup.'
+                  : 'Tournaments created by a scorer will appear here.'}
               </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-                <Link href="/tournaments?new=1">
-                  <Button variant="coral" size="sm">
-                    Create Tournament
+              {isScorer && (
+                <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                  <Link href="/tournaments?new=1">
+                    <Button variant="coral" size="sm">
+                      Create Tournament
+                    </Button>
+                  </Link>
+                  <Button variant="outline" size="sm" onClick={handleLoadDemo}>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Load Demo Tournament</span>
                   </Button>
-                </Link>
-                <Button variant="outline" size="sm" onClick={handleLoadDemo}>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Load Demo Tournament</span>
-                </Button>
-              </div>
+                </div>
+              )}
             </Card>
           ) : (
             <div className="space-y-3">
@@ -451,16 +482,18 @@ export function DashboardView() {
                         </h3>
                       </Link>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeleteTarget({ kind: 'tournament', id: t.id, name: t.name })
-                          }
-                          aria-label={`Delete ${t.name}`}
-                          className="w-8 h-8 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isScorer && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({ kind: 'tournament', id: t.id, name: t.name })
+                            }
+                            aria-label={`Delete ${t.name}`}
+                            className="w-8 h-8 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                         <Link
                           href={`/tournaments/${t.id}`}
                           className="rounded-full bg-[#F5F2E8] hover:bg-[#C9F34B] px-3 py-1 text-xs font-bold text-[#17182C] transition-colors"
@@ -524,16 +557,18 @@ export function DashboardView() {
                       <span>INDIVIDUAL • {formatDate(m.date)}</span>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="lime">{winner} Won</Badge>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeleteTarget({ kind: 'match', id: m.id, name: m.name })
-                          }
-                          aria-label={`Delete ${m.name}`}
-                          className="w-6 h-6 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isScorer && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({ kind: 'match', id: m.id, name: m.name })
+                            }
+                            aria-label={`Delete ${m.name}`}
+                            className="w-6 h-6 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                     <Link

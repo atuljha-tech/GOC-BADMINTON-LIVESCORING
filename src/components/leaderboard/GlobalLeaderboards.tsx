@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { calculateTournamentStandings } from '@/lib/tournament/standings';
 import { calculateTournamentPlayerStats } from '@/lib/statistics/players';
 import { calculateTournamentPairStats } from '@/lib/statistics/pairs';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils/cn';
 import { Trophy } from 'lucide-react';
 
 export function GlobalLeaderboards() {
+  const { isScorer } = useAuth();
   const { isHydrated, tournaments, saveTournament } = useGocData();
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>('');
   const [view, setView] = useState<'standings' | 'players' | 'pairs'>('standings');
@@ -51,12 +53,14 @@ export function GlobalLeaderboards() {
         title="No Tournament Leaderboards Yet"
         description="Create a tournament and complete fixtures to see dynamic points tables, Best Smasher rankings, and Best Doubles Pairs."
         action={
-          <Link href="/tournaments?new=1">
-            <Button variant="coral">
-              <Trophy className="w-4 h-4" />
-              <span>Create Tournament</span>
-            </Button>
-          </Link>
+          isScorer ? (
+            <Link href="/tournaments?new=1">
+              <Button variant="coral">
+                <Trophy className="w-4 h-4" />
+                <span>Create Tournament</span>
+              </Button>
+            </Link>
+          ) : undefined
         }
       />
     );
@@ -114,6 +118,7 @@ export function GlobalLeaderboards() {
           onUpdateTiebreakOrder={(ids) => {
             void saveTournament({ ...activeTournament, manualTiebreakOrder: ids });
           }}
+          readOnly={!isScorer}
         />
       )}
       {view === 'players' && (

@@ -15,10 +15,12 @@ export function TournamentPointsTableTab({
   tournament,
   standings,
   onUpdateTiebreakOrder,
+  readOnly = false,
 }: {
   tournament: Tournament;
   standings: TeamStanding[];
   onUpdateTiebreakOrder: (orderedTeamIds: string[]) => void;
+  readOnly?: boolean;
 }) {
   const hasTiebreakDeadlock = standings.some((s) => s.tiedOnAllStats);
 
@@ -91,7 +93,7 @@ export function TournamentPointsTableTab({
                     <div className="flex items-center gap-2.5">
                       <TeamAvatar team={row.team} size="xs" />
                       <span className="font-extrabold">{row.team.name}</span>
-                      {row.tiedOnAllStats && (
+                      {!readOnly && row.tiedOnAllStats && (
                         <div className="no-print flex items-center gap-0.5 ml-1">
                           <button
                             type="button"

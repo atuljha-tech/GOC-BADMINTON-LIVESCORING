@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen,
+  Eye,
   History,
   LayoutDashboard,
   LogOut,
@@ -14,6 +15,7 @@ import {
   Settings,
   Swords,
   Trophy,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -40,7 +42,7 @@ function isRouteActive(pathname: string, href: string): boolean {
 function NavigationChrome() {
   const pathname = usePathname() || '/';
   const { tournaments, individualMatches } = useGocData();
-  const { logout } = useAuth();
+  const { isScorer, switchToScorerLogin, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const liveCount =
@@ -106,9 +108,9 @@ function NavigationChrome() {
             })}
           </nav>
 
-          {/* Right Controls: Live/CTA + Mobile Top-Right Menu Button */}
-          <div className="flex items-center gap-2 shrink-0">
-            {liveCount > 0 ? (
+          {/* Right Controls: Role/Live/CTA + Mobile Top-Right Menu Button */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {liveCount > 0 && (
               <Link
                 href="/tournaments"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#C9F34B] border border-[#17182C]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#17182C] shadow-xs hover:brightness-95 whitespace-nowrap"
@@ -116,20 +118,40 @@ function NavigationChrome() {
                 <span className="h-2 w-2 rounded-full bg-[#F16C50] animate-pulse shrink-0" />
                 <span>{liveCount} LIVE</span>
               </Link>
+            )}
+
+            {isScorer ? (
+              <>
+                {liveCount === 0 && (
+                  <Link
+                    href="/matches?new=1"
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#2638C7] text-white px-4 py-2 text-xs font-bold hover:bg-[#1e2ea6] transition-colors whitespace-nowrap"
+                  >
+                    <Swords className="w-3.5 h-3.5" />
+                    <span>Quick Match</span>
+                  </Link>
+                )}
+                <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-[#F16C50]/15 text-[#F16C50] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
+                  <UserCheck className="w-3 h-3" />
+                  Scorer
+                </span>
+              </>
             ) : (
-              <Link
-                href="/matches?new=1"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#2638C7] text-white px-4 py-2 text-xs font-bold hover:bg-[#1e2ea6] transition-colors whitespace-nowrap"
+              <button
+                type="button"
+                onClick={switchToScorerLogin}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#E6E1F6] hover:bg-[#2638C7] text-[#17182C] hover:text-white px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer"
+                title="Currently viewing in read-only mode — click to sign in as Scorer"
               >
-                <Swords className="w-3.5 h-3.5" />
-                <span>Quick Match</span>
-              </Link>
+                <Eye className="w-3.5 h-3.5" />
+                <span>Viewer</span>
+              </button>
             )}
 
             <button
               type="button"
               onClick={() => void logout()}
-              title="Lock / Sign Out"
+              title="Switch Role / Sign Out"
               aria-label="Sign out"
               className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F2E8] hover:bg-red-50 text-[#17182C]/70 hover:text-red-600 border border-[#17182C]/10 cursor-pointer transition-colors"
             >
@@ -175,7 +197,19 @@ function NavigationChrome() {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C9F34B]">
                   All Pages
                 </span>
-                <span className="text-[10px] font-bold text-white/55">GOC Sports</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase text-white/75">
+                  {isScorer ? (
+                    <>
+                      <UserCheck className="w-3 h-3 text-[#F16C50]" />
+                      Scorer
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3 h-3 text-[#C9F34B]" />
+                      Viewer
+                    </>
+                  )}
+                </span>
               </div>
 
               {NAV_ITEMS.map((item) => {
@@ -205,14 +239,28 @@ function NavigationChrome() {
               })}
 
               <div className="pt-2 mt-1 border-t border-white/10 space-y-1.5">
-                <Link
-                  href="/matches?new=1"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-[#2638C7] hover:bg-[#1e2ea6] text-white py-2.5 px-4 text-xs font-extrabold transition-colors"
-                >
-                  <Swords className="w-4 h-4" />
-                  <span>Start Quick Match</span>
-                </Link>
+                {isScorer ? (
+                  <Link
+                    href="/matches?new=1"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-2 rounded-2xl bg-[#2638C7] hover:bg-[#1e2ea6] text-white py-2.5 px-4 text-xs font-extrabold transition-colors"
+                  >
+                    <Swords className="w-4 h-4" />
+                    <span>Start Quick Match</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      switchToScorerLogin();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#F16C50] hover:bg-[#de593d] text-white py-2.5 px-4 text-xs font-extrabold transition-colors cursor-pointer"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>Sign In as Scorer</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -222,7 +270,7 @@ function NavigationChrome() {
                   className="w-full flex items-center justify-center gap-2 rounded-2xl bg-white/10 hover:bg-red-500/20 text-white/85 hover:text-red-200 py-2 px-4 text-xs font-extrabold transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out / Lock Site</span>
+                  <span>{isScorer ? 'Sign Out / Switch Role' : 'Switch Role'}</span>
                 </button>
               </div>
             </nav>

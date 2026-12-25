@@ -12,9 +12,11 @@ import { Edit3 } from 'lucide-react';
 export function TournamentHistoryTab({
   tournament,
   onEditFixtureSave,
+  readOnly = false,
 }: {
   tournament: Tournament;
   onEditFixtureSave: (updatedFixture: Fixture) => void;
+  readOnly?: boolean;
 }) {
   const [editingFixture, setEditingFixture] = useState<Fixture | null>(null);
   const teamMap = new Map(tournament.teams.map((t) => [t.id, t]));
@@ -56,10 +58,12 @@ export function TournamentHistoryTab({
                   {teamA.name} ({fixture.aggregateScoreA}) vs {teamB.name} ({fixture.aggregateScoreB})
                 </span>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setEditingFixture(fixture)}>
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Score</span>
-              </Button>
+              {!readOnly && (
+                <Button variant="outline" size="sm" onClick={() => setEditingFixture(fixture)}>
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Score</span>
+                </Button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

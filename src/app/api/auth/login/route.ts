@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const token = createSessionToken(username.trim());
-    const res = NextResponse.json({ authenticated: true });
+    const token = createSessionToken(username.trim(), 'scorer');
+    const res = NextResponse.json({ authenticated: true, role: 'scorer' });
     res.cookies.set(AUTH_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',

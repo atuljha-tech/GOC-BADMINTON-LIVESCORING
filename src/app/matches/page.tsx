@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { generateId } from '@/lib/utils/id';
 import { formatDate, formatDuration, todayISO } from '@/lib/utils/format';
 import { createMatchSet } from '@/lib/scoring/engine';
@@ -40,10 +41,11 @@ function createInitialDraft(defaultName: string, color: string): TeamDraft {
 function IndividualMatchesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isScorer } = useAuth();
   const { isHydrated, individualMatches, settings, saveIndividualMatch, deleteIndividualMatch } =
     useGocData();
 
-  const [showCreate, setShowCreate] = useState(() => searchParams.get('new') === '1');
+  const [showCreate, setShowCreate] = useState(() => isScorer && searchParams.get('new') === '1');
   const [matchName, setMatchName] = useState('');
   const [matchDate, setMatchDate] = useState(todayISO());
   const [customTargetPoints, setCustomTargetPoints] = useState<number | null>(null);
@@ -296,18 +298,20 @@ function IndividualMatchesContent() {
           </p>
         </div>
 
-        <Button
-          variant={showCreate ? 'outline' : 'primary'}
-          size="lg"
-          onClick={() => setShowCreate((v) => !v)}
-        >
-          {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          <span>{showCreate ? 'Close Match Builder' : 'New Individual Match'}</span>
-        </Button>
+        {isScorer && (
+          <Button
+            variant={showCreate ? 'outline' : 'primary'}
+            size="lg"
+            onClick={() => setShowCreate((v) => !v)}
+          >
+            {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{showCreate ? 'Close Match Builder' : 'New Individual Match'}</span>
+          </Button>
+        )}
       </div>
 
       {/* Match Creation Card */}
-      {showCreate && (
+      {isScorer && showCreate && (
         <Card className="p-5 sm:p-7 border-2 border-[#2638C7]/20">
           <form onSubmit={handleCreateMatch} className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -401,12 +405,18 @@ function IndividualMatchesContent() {
       ) : individualMatches.length === 0 ? (
         <EmptyState
           title="No Individual Matches Yet"
-          description="Create a quick doubles match above to start live courtside scoring."
+          description={
+            isScorer
+              ? 'Create a quick doubles match above to start live courtside scoring.'
+              : 'No individual matches have been started yet. Check back once a scorer creates one.'
+          }
           action={
-            <Button variant="primary" onClick={() => setShowCreate(true)}>
-              <Plus className="w-4 h-4" />
-              <span>Create First Match</span>
-            </Button>
+            isScorer ? (
+              <Button variant="primary" onClick={() => setShowCreate(true)}>
+                <Plus className="w-4 h-4" />
+                <span>Create First Match</span>
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -429,14 +439,16 @@ function IndividualMatchesContent() {
                       <span className="text-xs font-bold text-[#17182C]/60">
                         {formatDate(m.date)} • {formatDuration(m.elapsedSeconds)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteId(m.id)}
-                        aria-label="Delete match"
-                        className="w-7 h-7 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {isScorer && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteId(m.id)}
+                          aria-label="Delete match"
+                          className="w-7 h-7 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -464,7 +476,13 @@ function IndividualMatchesContent() {
                     fullWidth
                   >
                     <span>
-                      {m.status === 'completed' ? 'View Summary & Edit' : 'Open Live Scoreboard'}
+                      {m.status === 'completed'
+                        ? isScorer
+                          ? 'View Summary & Edit'
+                          : 'View Match Summary'
+                        : isScorer
+                        ? 'Open Live Scoreboard'
+                        : 'Watch Live Scoreboard'}
                     </span>
                   </Button>
                 </Link>

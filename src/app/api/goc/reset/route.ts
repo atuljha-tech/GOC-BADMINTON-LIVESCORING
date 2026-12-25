@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
-import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
+import { requireScorer } from '@/lib/auth';
 import {
   AppSettingsModel,
   IndividualMatchModel,
@@ -8,7 +8,8 @@ import {
 } from '@/lib/db/models';
 
 export async function DELETE(req: NextRequest) {
-  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
+  const denied = requireScorer(req);
+  if (denied) return denied;
   try {
     await connectToDatabase();
     await Promise.all([

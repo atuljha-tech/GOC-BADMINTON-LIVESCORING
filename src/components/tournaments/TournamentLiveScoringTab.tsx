@@ -44,6 +44,7 @@ export function TournamentLiveScoringTab({
   onUpdateFixture,
   onGoToStandings,
   onEditTournament,
+  readOnly = false,
 }: {
   tournament: Tournament;
   selectedFixtureId: string | null;
@@ -51,6 +52,7 @@ export function TournamentLiveScoringTab({
   onUpdateFixture: (updatedFixture: Fixture) => void;
   onGoToStandings: () => void;
   onEditTournament?: () => void;
+  readOnly?: boolean;
 }) {
   const allFixtures = useMemo(
     () => [
@@ -431,7 +433,7 @@ export function TournamentLiveScoringTab({
                 Set {s.setNumber} ({s.teamAScore}-{s.teamBScore})
               </button>
             ))}
-            {activeFixture.sets.length < 7 && (
+            {!readOnly && activeFixture.sets.length < 7 && (
               <button
                 type="button"
                 onClick={handleAddDeciderSet}
@@ -442,7 +444,8 @@ export function TournamentLiveScoringTab({
                 <span>Add Set</span>
               </button>
             )}
-            {activeFixture.sets.length > 1 &&
+            {!readOnly &&
+              activeFixture.sets.length > 1 &&
               activeFixture.sets[activeFixture.sets.length - 1]?.status === 'upcoming' && (
                 <button
                   type="button"
@@ -536,10 +539,12 @@ export function TournamentLiveScoringTab({
                   </p>
                 </div>
               </div>
-              <Button variant="coral" size="sm" onClick={() => setShowOverrideConfirm(true)}>
-                <AlertTriangle className="w-4 h-4" />
-                <span>Organiser Override & Complete</span>
-              </Button>
+              {!readOnly && (
+                <Button variant="coral" size="sm" onClick={() => setShowOverrideConfirm(true)}>
+                  <AlertTriangle className="w-4 h-4" />
+                  <span>Organiser Override &amp; Complete</span>
+                </Button>
+              )}
             </div>
           </Card>
         )}
@@ -568,7 +573,7 @@ export function TournamentLiveScoringTab({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {activeFixture.stage === 'final' && activeFixture.isTie && (
+              {!readOnly && activeFixture.stage === 'final' && activeFixture.isTie && (
                 <Button variant="navy" onClick={handleAddDeciderSet}>
                   <Plus className="w-4 h-4" />
                   <span>Play Decider Set</span>
@@ -586,6 +591,20 @@ export function TournamentLiveScoringTab({
 
       {/* Pre-Set Pair Selection OR Live Scoreboard */}
       {currentSet.status === 'upcoming' ? (
+        readOnly ? (
+          <Card className="p-6 sm:p-8 text-center space-y-2 border-2 border-[#17182C]/10">
+            <Badge variant="lavender" className="mx-auto">
+              SET {currentSet.setNumber} OF {activeFixture.sets.length} • UPCOMING
+            </Badge>
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-[#17182C]">
+              Waiting for Scorer to Start Set {currentSet.setNumber}
+            </h3>
+            <p className="text-xs sm:text-sm text-[#17182C]/65">
+              You are viewing in read-only mode. Once the scorer locks the doubles pairs, live
+              scores will appear here automatically.
+            </p>
+          </Card>
+        ) : (
         <Card className="p-5 sm:p-7 space-y-5 border-2 border-[#2638C7]/20">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -635,6 +654,7 @@ export function TournamentLiveScoringTab({
             </Button>
           </div>
         </Card>
+        )
       ) : (
         <div className="space-y-4">
           <LiveScoreboard
@@ -654,6 +674,7 @@ export function TournamentLiveScoringTab({
             onManualCorrection={handleManualCorrection}
             onResetSet={handleResetSet}
             onChangePairs={handleChangePairs}
+            readOnly={readOnly}
             headerActions={
               currentSet.status === 'completed' && activeSetIdx < activeFixture.sets.length - 1 ? (
                 <Button

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Fixture, Tournament } from '@/types';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { calculateTournamentStandings } from '@/lib/tournament/standings';
 import { calculateTournamentPlayerStats } from '@/lib/statistics/players';
 import { calculateTournamentPairStats } from '@/lib/statistics/pairs';
@@ -66,6 +67,7 @@ function triggerDownload(filename: string, content: string, mime: string) {
 export function TournamentDashboard({ tournament }: { tournament: Tournament }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isScorer } = useAuth();
   const { saveTournament, deleteTournament } = useGocData();
 
   const [activeTab, setActiveTab] = useState<TabId>(() => {
@@ -205,7 +207,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
               setActiveTab('scoring');
             }}
           >
-            <span>Score Grand Final</span>
+            <span>{isScorer ? 'Score Grand Final' : 'View Grand Final'}</span>
           </Button>
         </Card>
       )}
@@ -252,6 +254,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onExportCsv={handleExportCsv}
           onEditRequest={() => setShowEditModal(true)}
           onDeleteRequest={() => setShowDeleteConfirm(true)}
+          readOnly={!isScorer}
         />
       )}
 
@@ -263,6 +266,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
             setActiveTab('scoring');
           }}
           onEditFixtureSave={handleUpdateFixture}
+          readOnly={!isScorer}
         />
       )}
 
@@ -273,7 +277,8 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onSelectFixture={setSelectedFixtureId}
           onUpdateFixture={handleUpdateFixture}
           onGoToStandings={() => setActiveTab('standings')}
-          onEditTournament={() => setShowEditModal(true)}
+          onEditTournament={isScorer ? () => setShowEditModal(true) : undefined}
+          readOnly={!isScorer}
         />
       )}
 
@@ -282,6 +287,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           tournament={tournament}
           standings={standings}
           onUpdateTiebreakOrder={handleUpdateTiebreakOrder}
+          readOnly={!isScorer}
         />
       )}
 
@@ -299,26 +305,31 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
         <TournamentHistoryTab
           tournament={tournament}
           onEditFixtureSave={handleUpdateFixture}
+          readOnly={!isScorer}
         />
       )}
 
-      <EditTournamentModal
-        open={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        tournament={tournament}
-        onSave={async (updated) => {
-          await saveTournament(updated);
-        }}
-      />
+      {isScorer && (
+        <>
+          <EditTournamentModal
+            open={showEditModal}
+            onClose={() => setShowEditModal(false)}
+            tournament={tournament}
+            onSave={async (updated) => {
+              await saveTournament(updated);
+            }}
+          />
 
-      <ConfirmDialog
-        open={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        onConfirm={handleDeleteTournament}
-        title="Delete Tournament?"
-        description={`Are you sure you want to permanently delete "${tournament.name}"? All fixtures, sets, and statistics will be removed.`}
-        confirmLabel="Delete Tournament"
-      />
+          <ConfirmDialog
+            open={showDeleteConfirm}
+            onClose={() => setShowDeleteConfirm(false)}
+            onConfirm={handleDeleteTournament}
+            title="Delete Tournament?"
+            description={`Are you sure you want to permanently delete "${tournament.name}"? All fixtures, sets, and statistics will be removed.`}
+            confirmLabel="Delete Tournament"
+          />
+        </>
+      )}
     </div>
   );
 }

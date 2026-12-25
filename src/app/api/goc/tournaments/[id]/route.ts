@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { TournamentModel, stripMongoFields } from '@/lib/db/models';
-import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
+import { isAuthenticatedRequest, requireScorer, unauthorizedResponse } from '@/lib/auth';
 import type { Tournament } from '@/types';
 
 export async function GET(
@@ -28,7 +28,8 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
+  const denied = requireScorer(req);
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const body = (await req.json()) as Tournament;
@@ -57,7 +58,8 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
+  const denied = requireScorer(req);
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     await connectToDatabase();

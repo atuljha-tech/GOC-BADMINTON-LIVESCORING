@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
-import { isAuthenticatedRequest } from '@/lib/auth';
+import { getSessionRole } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   await connection();
-  const authenticated = isAuthenticatedRequest(req);
+  const role = getSessionRole(req);
   return NextResponse.json(
-    { authenticated },
+    { authenticated: role !== null, role },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

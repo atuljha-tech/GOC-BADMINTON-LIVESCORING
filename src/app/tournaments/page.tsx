@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { calculateTournamentStandings } from '@/lib/tournament/standings';
 import { TournamentWizard } from '@/components/tournaments/TournamentWizard';
 import { Badge } from '@/components/ui/Badge';
@@ -17,9 +18,10 @@ import { Calendar, MapPin, Plus, Sparkles, Trash2, Trophy, X } from 'lucide-reac
 function TournamentsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isScorer } = useAuth();
   const { isHydrated, tournaments, deleteTournament, loadDemoTournament } = useGocData();
 
-  const [showWizard, setShowWizard] = useState(() => searchParams.get('new') === '1');
+  const [showWizard, setShowWizard] = useState(() => isScorer && searchParams.get('new') === '1');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const handleLoadDemo = async () => {
@@ -42,23 +44,25 @@ function TournamentsContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" onClick={handleLoadDemo}>
-            <Sparkles className="w-4 h-4 text-[#2638C7]" />
-            <span>Load Demo Cup</span>
-          </Button>
-          <Button
-            variant={showWizard ? 'outline' : 'coral'}
-            size="lg"
-            onClick={() => setShowWizard((v) => !v)}
-          >
-            {showWizard ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{showWizard ? 'Close Wizard' : 'Create Tournament'}</span>
-          </Button>
-        </div>
+        {isScorer && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="outline" onClick={handleLoadDemo}>
+              <Sparkles className="w-4 h-4 text-[#2638C7]" />
+              <span>Load Demo Cup</span>
+            </Button>
+            <Button
+              variant={showWizard ? 'outline' : 'coral'}
+              size="lg"
+              onClick={() => setShowWizard((v) => !v)}
+            >
+              {showWizard ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{showWizard ? 'Close Wizard' : 'Create Tournament'}</span>
+            </Button>
+          </div>
+        )}
       </div>
 
-      {showWizard && (
+      {isScorer && showWizard && (
         <TournamentWizard
           onCreated={(created) => {
             setShowWizard(false);
@@ -76,18 +80,24 @@ function TournamentsContent() {
       ) : tournaments.length === 0 && !showWizard ? (
         <EmptyState
           title="No Tournaments Yet"
-          description="Use the 4-step Tournament Wizard to launch a 4-team Round Robin league or load the GOC Demo Cup."
+          description={
+            isScorer
+              ? 'Use the 4-step Tournament Wizard to launch a Round Robin league or load the GOC Demo Cup.'
+              : 'No tournaments have been created yet. Check back when a scorer publishes one.'
+          }
           action={
-            <>
-              <Button variant="coral" onClick={() => setShowWizard(true)}>
-                <Trophy className="w-4 h-4" />
-                <span>Create Tournament</span>
-              </Button>
-              <Button variant="outline" onClick={handleLoadDemo}>
-                <Sparkles className="w-4 h-4" />
-                <span>Load Demo Cup</span>
-              </Button>
-            </>
+            isScorer ? (
+              <>
+                <Button variant="coral" onClick={() => setShowWizard(true)}>
+                  <Trophy className="w-4 h-4" />
+                  <span>Create Tournament</span>
+                </Button>
+                <Button variant="outline" onClick={handleLoadDemo}>
+                  <Sparkles className="w-4 h-4" />
+                  <span>Load Demo Cup</span>
+                </Button>
+              </>
+            ) : undefined
           }
         />
       ) : (
@@ -113,14 +123,16 @@ function TournamentsContent() {
                         {t.format.replace('_', ' ')}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteId(t.id)}
-                      aria-label="Delete tournament"
-                      className="w-8 h-8 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isScorer && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteId(t.id)}
+                        aria-label="Delete tournament"
+                        className="w-8 h-8 rounded-full hover:bg-red-50 text-[#17182C]/45 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-[#17182C]">

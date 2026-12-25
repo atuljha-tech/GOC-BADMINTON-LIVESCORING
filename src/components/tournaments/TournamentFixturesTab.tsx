@@ -13,10 +13,12 @@ export function TournamentFixturesTab({
   tournament,
   onScoreFixture,
   onEditFixtureSave,
+  readOnly = false,
 }: {
   tournament: Tournament;
   onScoreFixture: (fixtureId: string) => void;
   onEditFixtureSave: (updatedFixture: Fixture) => void;
+  readOnly?: boolean;
 }) {
   const [editingFixture, setEditingFixture] = useState<Fixture | null>(null);
   const teamMap = new Map(tournament.teams.map((t) => [t.id, t]));
@@ -124,7 +126,7 @@ export function TournamentFixturesTab({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {fixture.status !== 'upcoming' && (
+                  {!readOnly && fixture.status !== 'upcoming' && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -145,7 +147,11 @@ export function TournamentFixturesTab({
                       {fixture.status === 'completed'
                         ? 'Review'
                         : fixture.status === 'live'
-                        ? 'Resume'
+                        ? readOnly
+                          ? 'Watch Live'
+                          : 'Resume'
+                        : readOnly
+                        ? 'View'
                         : 'Score Live'}
                     </span>
                   </Button>

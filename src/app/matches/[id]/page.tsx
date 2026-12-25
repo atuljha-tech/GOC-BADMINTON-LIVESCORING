@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import {
   applyManualScoreCorrection,
   applyPointToSet,
@@ -28,6 +29,7 @@ import { ArrowLeft, Award, CheckCircle2, RotateCcw } from 'lucide-react';
 function IndividualMatchDetailContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { isScorer } = useAuth();
   const { isHydrated, individualMatches, saveIndividualMatch } = useGocData();
 
   const match = useMemo(
@@ -216,10 +218,12 @@ function IndividualMatchDetailContent() {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
-              <Button variant="navy" onClick={handleRematch}>
-                <RotateCcw className="w-4 h-4" />
-                <span>Play Rematch</span>
-              </Button>
+              {isScorer && (
+                <Button variant="navy" onClick={handleRematch}>
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Play Rematch</span>
+                </Button>
+              )}
               <Link href="/history">
                 <Button variant="outline" className="bg-white">
                   <span>View Match History</span>
@@ -246,6 +250,7 @@ function IndividualMatchDetailContent() {
         onManualCorrection={handleManualCorrection}
         onResetSet={handleResetSet}
         onChangePairs={handleChangePairs}
+        readOnly={!isScorer}
       />
 
       {/* Groq AI Match Insights */}

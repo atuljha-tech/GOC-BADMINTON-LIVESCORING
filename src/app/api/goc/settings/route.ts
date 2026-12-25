@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, connection } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { AppSettingsModel, stripMongoFields } from '@/lib/db/models';
 import { DEFAULT_APP_SETTINGS } from '@/lib/storage/repository';
-import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
+import { isAuthenticatedRequest, requireScorer, unauthorizedResponse } from '@/lib/auth';
 import type { AppSettings } from '@/types';
 
 export async function GET(req: NextRequest) {
@@ -24,7 +24,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
+  const denied = requireScorer(req);
+  if (denied) return denied;
   try {
     const body = (await req.json()) as Partial<AppSettings>;
     await connectToDatabase();

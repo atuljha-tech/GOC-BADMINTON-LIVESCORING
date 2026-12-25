@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { Fixture, Tournament } from '@/types';
 import { EditScoreModal } from '@/components/tournaments/EditScoreModal';
 import { Badge } from '@/components/ui/Badge';
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils/cn';
 import { Edit3, ExternalLink, Search } from 'lucide-react';
 
 export default function HistoryPage() {
+  const { isScorer } = useAuth();
   const { isHydrated, individualMatches, tournaments, saveTournament } = useGocData();
   const [filter, setFilter] = useState<'all' | 'individual' | 'tournament'>('all');
   const [search, setSearch] = useState('');
@@ -166,9 +168,11 @@ export default function HistoryPage() {
           title="No Completed Matches Yet"
           description="Completed individual matches and tournament fixtures are automatically archived here."
           action={
-            <Link href="/matches?new=1">
-              <Button variant="primary">Start a Quick Match</Button>
-            </Link>
+            isScorer ? (
+              <Link href="/matches?new=1">
+                <Button variant="primary">Start a Quick Match</Button>
+              </Link>
+            ) : undefined
           }
         />
       ) : (
@@ -205,7 +209,7 @@ export default function HistoryPage() {
                   <Link href={`/matches/${m.id}`}>
                     <Button variant="outline" size="sm">
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Summary / Edit</span>
+                      <span>{isScorer ? 'Summary / Edit' : 'View Summary'}</span>
                     </Button>
                   </Link>
                 </Card>
@@ -256,14 +260,16 @@ export default function HistoryPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditTarget({ tournament, fixture })}
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit Score</span>
-                  </Button>
+                  {isScorer && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditTarget({ tournament, fixture })}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Score</span>
+                    </Button>
+                  )}
                   <Link href={`/tournaments/${tournament.id}`}>
                     <Button variant="primary" size="sm">
                       <span>Tournament</span>

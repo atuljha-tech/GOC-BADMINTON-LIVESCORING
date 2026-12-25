@@ -39,6 +39,7 @@ export function TournamentOverviewTab({
   onExportCsv,
   onEditRequest,
   onDeleteRequest,
+  readOnly = false,
 }: {
   tournament: Tournament;
   standings: TeamStanding[];
@@ -50,6 +51,7 @@ export function TournamentOverviewTab({
   onExportCsv: () => void;
   onEditRequest: () => void;
   onDeleteRequest: () => void;
+  readOnly?: boolean;
 }) {
   const totalFixtures = tournament.fixtures.length;
   const completedFixtures = tournament.fixtures.filter((f) => f.status === 'completed').length;
@@ -99,10 +101,12 @@ export function TournamentOverviewTab({
           </div>
 
           <div className="no-print flex flex-wrap items-center gap-2">
-            <Button variant="lime" size="sm" onClick={onEditRequest}>
-              <Settings2 className="w-4 h-4" />
-              <span>Edit Squads &amp; Sets</span>
-            </Button>
+            {!readOnly && (
+              <Button variant="lime" size="sm" onClick={onEditRequest}>
+                <Settings2 className="w-4 h-4" />
+                <span>Edit Squads &amp; Sets</span>
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={onExportJson}>
               <Download className="w-4 h-4" />
               <span>Export JSON</span>
@@ -115,15 +119,17 @@ export function TournamentOverviewTab({
               <Printer className="w-4 h-4" />
               <span>Print</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-red-600 hover:bg-red-50"
-              onClick={onDeleteRequest}
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>Delete</span>
-            </Button>
+            {!readOnly && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-red-600 hover:bg-red-50"
+                onClick={onDeleteRequest}
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Delete</span>
+              </Button>
+            )}
           </div>
         </div>
       </Card>
@@ -183,10 +189,12 @@ export function TournamentOverviewTab({
                 and {topTwo[1].pointsScored} pts). Launch the Grand Final to crown the champion!
               </p>
             </div>
-            <Button variant="lime" size="lg" onClick={onCreateFinal}>
-              <Trophy className="w-5 h-5" />
-              <span>Generate & Score Final</span>
-            </Button>
+            {!readOnly && (
+              <Button variant="lime" size="lg" onClick={onCreateFinal}>
+                <Trophy className="w-5 h-5" />
+                <span>Generate &amp; Score Final</span>
+              </Button>
+            )}
           </div>
         </Card>
       )}
@@ -241,7 +249,7 @@ export function TournamentOverviewTab({
               </div>
               <Button variant="primary" size="sm" onClick={() => onStartFixture(nextUpcoming.id)}>
                 <Play className="w-3.5 h-3.5" />
-                <span>Start Next Fixture</span>
+                <span>{readOnly ? 'View Next Fixture' : 'Start Next Fixture'}</span>
               </Button>
             </div>
           )}

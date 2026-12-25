@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
+export type UserRole = 'viewer' | 'scorer';
+
 export const AUTH_COOKIE_NAME = 'goc_auth_session';
 export const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year (one-time sign-in)
 
@@ -35,9 +37,9 @@ export function verifyCredentials(username: string, password: string): boolean {
   return safeEqual(username.trim(), expectedUser) && safeEqual(password, expectedPass);
 }
 
-export function createSessionToken(username: string): string {
+export function createSessionToken(username: string, role: UserRole = 'scorer'): string {
   const payload = Buffer.from(
-    JSON.stringify({ u: username, v: 1 })
+    JSON.stringify({ u: username, role, v: 2 })
   ).toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSigningSecret())
@@ -46,38 +48,80 @@ export function createSessionToken(username: string): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): boolean {
-  if (!token) return false;
+export function getRoleFromToken(token: string | undefined): UserRole | null {
+  if (!token) return null;
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
   const [payload, sig] = parts;
-  if (!payload || !sig) return false;
+  if (!payload || !sig) return null;
 
   const expectedSig = crypto
     .createHmac('sha256', getSigningSecret())
     .update(payload)
     .digest('base64url');
-  if (!safeEqual(sig, expectedSig)) return false;
+  if (!safeEqual(sig, expectedSig)) return null;
 
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       u?: string;
+      role?: UserRole;
       v?: number;
     };
-    return decoded.v === 1 && typeof decoded.u === 'string' && safeEqual(decoded.u, getConfiguredUsername());
+    if (decoded.v === 2) {
+      if (decoded.role === 'viewer') return 'viewer';
+      if (
+        decoded.role === 'scorer' &&
+        typeof decoded.u === 'string' &&
+        safeEqual(decoded.u, getConfiguredUsername())
+      ) {
+        return 'scorer';
+      }
+      return null;
+    }
+    // Backwards compatibility with v1 scorer tokens
+    if (
+      decoded.v === 1 &&
+      typeof decoded.u === 'string' &&
+      safeEqual(decoded.u, getConfiguredUsername())
+    ) {
+      return 'scorer';
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function isAuthenticatedRequest(req: NextRequest): boolean {
+export function getSessionRole(req: NextRequest): UserRole | null {
   const token = req.cookies.get(AUTH_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+  return getRoleFromToken(token);
+}
+
+export function isAuthenticatedRequest(req: NextRequest): boolean {
+  return getSessionRole(req) !== null;
+}
+
+export function isScorerRequest(req: NextRequest): boolean {
+  return getSessionRole(req) === 'scorer';
 }
 
 export function unauthorizedResponse() {
   return NextResponse.json(
-    { error: 'Authentication required. Please sign in to access GOC Sports.' },
+    { error: 'Authentication required. Please choose Viewer or sign in as Scorer.' },
     { status: 401 }
   );
+}
+
+export function forbiddenResponse() {
+  return NextResponse.json(
+    { error: 'Scorer access required to create, update, or delete data.' },
+    { status: 403 }
+  );
+}
+
+export function requireScorer(req: NextRequest): NextResponse | null {
+  const role = getSessionRole(req);
+  if (!role) return unauthorizedResponse();
+  if (role !== 'scorer') return forbiddenResponse();
+  return null;
 }

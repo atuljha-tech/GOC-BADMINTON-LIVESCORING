@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 import { DEFAULT_APP_SETTINGS } from '@/lib/storage/repository';
 import { AppSettings, GocExportBundle } from '@/types';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CheckCircle2, Database, Download, RotateCcw, Trash2, Upload } from 'lucide-react';
 
 export default function SettingsPage() {
+  const { isScorer, switchToScorerLogin } = useAuth();
   const {
     isHydrated,
     backendName,
@@ -110,6 +112,18 @@ export default function SettingsPage() {
         </p>
       </div>
 
+      {!isScorer && (
+        <div className="rounded-2xl bg-[#E6E1F6] border border-[#2638C7]/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-[#17182C]">
+          <span>
+            You are in <strong>Normal Viewer (Read-Only)</strong> mode. Sign in as a Scorer to edit
+            settings, import backups, or reset data.
+          </span>
+          <Button variant="primary" size="sm" onClick={switchToScorerLogin}>
+            Sign In as Scorer
+          </Button>
+        </div>
+      )}
+
       {statusMsg && (
         <div className="rounded-2xl bg-[#C9F34B] border border-[#17182C]/15 px-4 py-3 text-xs font-extrabold text-[#17182C] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -135,14 +149,16 @@ export default function SettingsPage() {
                 Cumulative Points (all customizable per tournament).
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDraft(DEFAULT_APP_SETTINGS)}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restore GOC Defaults</span>
-            </Button>
+            {isScorer && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDraft(DEFAULT_APP_SETTINGS)}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restore GOC Defaults</span>
+              </Button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -154,6 +170,7 @@ export default function SettingsPage() {
                 type="number"
                 min={1}
                 max={50}
+                disabled={!isScorer}
                 value={draft.defaultPointsPerSet || ''}
                 onChange={(e) =>
                   setDraft((d) => ({
@@ -161,7 +178,7 @@ export default function SettingsPage() {
                     defaultPointsPerSet: e.target.value === '' ? 0 : Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold disabled:bg-[#F5F2E8] disabled:opacity-75"
               />
             </div>
             <div>
@@ -172,6 +189,7 @@ export default function SettingsPage() {
                 type="number"
                 min={1}
                 max={7}
+                disabled={!isScorer}
                 value={draft.defaultSetsPerFixture || ''}
                 onChange={(e) =>
                   setDraft((d) => ({
@@ -179,7 +197,7 @@ export default function SettingsPage() {
                     defaultSetsPerFixture: e.target.value === '' ? 0 : Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold disabled:bg-[#F5F2E8] disabled:opacity-75"
               />
             </div>
             <div>
@@ -190,6 +208,7 @@ export default function SettingsPage() {
                 type="number"
                 min={2}
                 max={16}
+                disabled={!isScorer}
                 value={draft.defaultTeamsCount || ''}
                 onChange={(e) =>
                   setDraft((d) => ({
@@ -197,7 +216,7 @@ export default function SettingsPage() {
                     defaultTeamsCount: e.target.value === '' ? 0 : Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold disabled:bg-[#F5F2E8] disabled:opacity-75"
               />
             </div>
             <div>
@@ -208,6 +227,7 @@ export default function SettingsPage() {
                 type="number"
                 min={2}
                 max={12}
+                disabled={!isScorer}
                 value={draft.defaultPlayersPerTeam || ''}
                 onChange={(e) =>
                   setDraft((d) => ({
@@ -215,7 +235,7 @@ export default function SettingsPage() {
                     defaultPlayersPerTeam: e.target.value === '' ? 0 : Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold disabled:bg-[#F5F2E8] disabled:opacity-75"
               />
             </div>
           </div>
@@ -224,6 +244,7 @@ export default function SettingsPage() {
             <label className="flex items-center gap-2.5 text-sm font-semibold cursor-pointer">
               <input
                 type="checkbox"
+                disabled={!isScorer}
                 checked={draft.enforceParticipationRule}
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, enforceParticipationRule: e.target.checked }))
@@ -239,6 +260,7 @@ export default function SettingsPage() {
             <label className="flex items-center gap-2.5 text-sm font-semibold cursor-pointer">
               <input
                 type="checkbox"
+                disabled={!isScorer}
                 checked={draft.defaultWinByTwo}
                 onChange={(e) => setDraft((d) => ({ ...d, defaultWinByTwo: e.target.checked }))}
                 className="w-4 h-4 accent-[#2638C7]"
@@ -258,11 +280,13 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          <div className="flex justify-end">
-            <Button type="submit" variant="primary" size="lg">
-              Save Preferences
-            </Button>
-          </div>
+          {isScorer && (
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" size="lg">
+                Save Preferences
+              </Button>
+            </div>
+          )}
         </form>
       </Card>
 
@@ -304,7 +328,7 @@ export default function SettingsPage() {
                   : ' Legacy LocalStorage cache cleared.'}
               </span>
             </div>
-            {migration.hasLegacyLocalData && (
+            {isScorer && migration.hasLegacyLocalData && (
               <Button
                 variant="outline"
                 size="sm"
@@ -325,25 +349,29 @@ export default function SettingsPage() {
             <span>Export All Data (JSON)</span>
           </Button>
 
-          <label className="inline-flex items-center gap-2 rounded-full bg-[#C9F34B] text-[#17182C] border border-[#17182C]/15 px-5 py-2.5 text-sm font-bold cursor-pointer hover:bg-[#bce837]">
-            <Upload className="w-4 h-4" />
-            <span>Import JSON</span>
-            <input
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={handleImportFile}
-            />
-          </label>
+          {isScorer && (
+            <>
+              <label className="inline-flex items-center gap-2 rounded-full bg-[#C9F34B] text-[#17182C] border border-[#17182C]/15 px-5 py-2.5 text-sm font-bold cursor-pointer hover:bg-[#bce837]">
+                <Upload className="w-4 h-4" />
+                <span>Import JSON</span>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={handleImportFile}
+                />
+              </label>
 
-          <Button
-            variant="danger"
-            className="sm:ml-auto"
-            onClick={() => setShowResetConfirm(true)}
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Reset Application Data</span>
-          </Button>
+              <Button
+                variant="danger"
+                className="sm:ml-auto"
+                onClick={() => setShowResetConfirm(true)}
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Reset Application Data</span>
+              </Button>
+            </>
+          )}
         </div>
       </Card>
 

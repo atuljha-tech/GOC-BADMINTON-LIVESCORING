@@ -6,6 +6,7 @@ import { DEFAULT_APP_SETTINGS, StorageRepository } from './repository';
 import { LocalStorageRepository } from './local-storage';
 import { MongoRepository } from './mongo-repository';
 import { createDemoTournament } from '@/lib/tournament/demo';
+import { useAuth } from '@/components/auth/AuthGate';
 
 const MIGRATION_FLAG_KEY = 'goc_sports_mongo_migrated_v1';
 
@@ -46,6 +47,7 @@ interface GocDataContextValue {
 const GocDataContext = createContext<GocDataContextValue | null>(null);
 
 export function GocDataProvider({ children }: { children: React.ReactNode }) {
+  const { isScorer } = useAuth();
   const mongoRepo = useMemo(() => new MongoRepository('/api/goc'), []);
   const localRepo = useMemo(() => new LocalStorageRepository(), []);
 
@@ -85,7 +87,7 @@ export function GocDataProvider({ children }: { children: React.ReactNode }) {
       const alreadyMigratedRaw =
         typeof window !== 'undefined' ? window.localStorage.getItem(MIGRATION_FLAG_KEY) : null;
 
-      if (hasLegacyLocalData && !alreadyMigratedRaw) {
+      if (isScorer && hasLegacyLocalData && !alreadyMigratedRaw) {
         const imported = await mongoRepo.importBundle(localBundle, { skipExisting: true });
         const [verifyTournaments, verifyMatches] = await Promise.all([
           mongoRepo.listTournaments(),
@@ -170,7 +172,7 @@ export function GocDataProvider({ children }: { children: React.ReactNode }) {
       setSettings(localBundle.settings ?? DEFAULT_APP_SETTINGS);
       setIsHydrated(true);
     }
-  }, [localRepo, mongoRepo]);
+  }, [isScorer, localRepo, mongoRepo]);
 
   useEffect(() => {
     let active = true;
