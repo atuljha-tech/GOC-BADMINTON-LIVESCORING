@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
 import type { InsightContextType } from '@/lib/ai/build-summary';
 
 interface InsightsRequestBody {
@@ -20,6 +21,7 @@ const CONTEXT_INSTRUCTIONS: Record<InsightContextType, string> = {
 };
 
 export async function POST(req: NextRequest) {
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

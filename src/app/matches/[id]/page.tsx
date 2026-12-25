@@ -270,8 +270,8 @@ function IndividualMatchDetailContent() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table className="w-full min-w-[560px] text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[#17182C]/10 text-[11px] font-extrabold uppercase tracking-wider text-[#17182C]/60">
                 <th className="py-2.5 pr-4">Player</th>

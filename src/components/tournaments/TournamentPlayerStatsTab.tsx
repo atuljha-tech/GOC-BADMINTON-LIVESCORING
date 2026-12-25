@@ -30,11 +30,11 @@ export function TournamentPlayerStatsTab({
               <div className="w-14 h-14 rounded-2xl bg-[#17182C] text-[#C9F34B] flex items-center justify-center shrink-0">
                 <Flame className="w-8 h-8" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Badge variant="lime" className="mb-1">
                   BEST SMASHER LEADER
                 </Badge>
-                <h3 className="font-display text-3xl sm:text-4xl font-extrabold uppercase leading-none">
+                <h3 className="font-display text-2xl sm:text-4xl font-extrabold uppercase leading-none break-words">
                   {bestSmasher.playerName}
                 </h3>
                 <p className="text-xs font-bold text-white/85 mt-1">
@@ -74,8 +74,8 @@ export function TournamentPlayerStatsTab({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table className="w-full min-w-[700px] text-left border-collapse text-sm">
             <thead>
               <tr className="border-b-2 border-[#17182C]/10 text-[11px] font-extrabold uppercase tracking-wider text-[#17182C]/60">
                 <th className="py-2.5 pr-3">#</th>

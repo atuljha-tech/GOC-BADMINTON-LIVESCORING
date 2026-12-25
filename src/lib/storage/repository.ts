@@ -2,10 +2,10 @@ import { AppSettings, GocExportBundle, IndividualMatch, Tournament } from '@/typ
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultPointsPerSet: 15,
-  defaultSetsPerFixture: 2,
+  defaultSetsPerFixture: 3,
   defaultWinByTwo: false,
   defaultTeamsCount: 4,
-  defaultPlayersPerTeam: 5,
+  defaultPlayersPerTeam: 6,
   enforceParticipationRule: true,
   accentStyle: 'royal-lime',
   showCourtAnimations: true,

@@ -38,7 +38,7 @@ function TournamentsContent() {
             Tournaments
           </h1>
           <p className="mt-1.5 text-sm text-[#17182C]/70">
-            Organise round-robin leagues, 5-player rotations, cumulative points tables, and finals.
+            Organise round-robin leagues, 6-player squads, 3-set matches (customizable anytime), cumulative points tables, and finals.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ function TournamentsContent() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={t.status === 'completed' ? 'lime' : 'blue'}>
+                      <Badge variant={t.status === 'completed' ? 'lime' : 'blue'} className="max-w-full truncate">
                         {t.status === 'completed'
                           ? `CHAMPION: ${champion?.name ?? 'CROWNED'}`
                           : t.status === 'finals_ready' || t.status === 'finals_live'

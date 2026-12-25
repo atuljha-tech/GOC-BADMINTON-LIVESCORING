@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MatchSet, ShotType, Team, TeamSide } from '@/types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -8,20 +8,26 @@ import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TeamAvatar } from '@/components/ui/ShuttleIcon';
+import { playPointTapSound } from '@/lib/utils/audio';
 import { formatDuration } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import {
   CheckCircle2,
   Clock,
   Edit3,
+  Lock,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
   Undo2,
   Users,
+  Volume2,
+  VolumeX,
   Zap,
 } from 'lucide-react';
+
+const POINT_COOLDOWN_MS = 5000;
 
 const SHOT_TYPES: Array<{ value: ShotType; label: string; short: string }> = [
   { value: 'smash', label: 'Smash Winner', short: 'Smash' },
@@ -85,8 +91,40 @@ export function LiveScoreboard({
   const [corrNote, setCorrNote] = useState('');
   const [corrComplete, setCorrComplete] = useState(false);
 
-  // Anti-double-tap guard (prevents accidental 100ms hardware bounce double-clicks)
-  const lastTapRef = useRef<number>(0);
+  // Sound toggle (enabled by default so every +1 tap gives instant audio feedback)
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // 5-second freeze / cooldown after every +1 tap to prevent accidental double scoring
+  const cooldownUntilRef = useRef<number>(0);
+  const [cooldownState, setCooldownState] = useState<{ setId: string; remainingMs: number } | null>(
+    null
+  );
+
+  const cooldownRemainingMs =
+    cooldownState && cooldownState.setId === set.id ? cooldownState.remainingMs : 0;
+  const isCooldownActive = cooldownRemainingMs > 0;
+  const cooldownSeconds = Math.ceil(cooldownRemainingMs / 1000);
+  const cooldownPct = Math.min(100, Math.max(0, (cooldownRemainingMs / POINT_COOLDOWN_MS) * 100));
+
+  const clearCooldown = () => {
+    cooldownUntilRef.current = 0;
+    setCooldownState(null);
+  };
+
+  useEffect(() => {
+    if (!isCooldownActive) return;
+    const activeSetId = set.id;
+    const interval = window.setInterval(() => {
+      const remaining = cooldownUntilRef.current - Date.now();
+      if (remaining <= 0) {
+        cooldownUntilRef.current = 0;
+        setCooldownState(null);
+      } else {
+        setCooldownState({ setId: activeSetId, remainingMs: remaining });
+      }
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [isCooldownActive, set.id]);
 
   const playerMap = useMemo(() => {
     const map = new Map<string, { name: string; side: TeamSide }>();
@@ -103,8 +141,15 @@ export function LiveScoreboard({
   const handleScoreClick = (side: TeamSide) => {
     if (readOnly || isCompleted) return;
     const now = Date.now();
-    if (now - lastTapRef.current < 110) return;
-    lastTapRef.current = now;
+    if (now < cooldownUntilRef.current) return;
+
+    // Immediately lock both +1 buttons for 5 seconds
+    cooldownUntilRef.current = now + POINT_COOLDOWN_MS;
+    setCooldownState({ setId: set.id, remainingMs: POINT_COOLDOWN_MS });
+
+    if (soundEnabled) {
+      playPointTapSound();
+    }
 
     // Only attribute player if player belongs to the scoring team
     const chosenPlayer =
@@ -184,7 +229,7 @@ export function LiveScoreboard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#17182C] text-white px-3.5 py-1.5 text-xs font-mono font-bold">
               <Clock className="w-3.5 h-3.5 text-[#C9F34B]" />
               <span className="tabular-nums">{formatDuration(elapsedSeconds)}</span>
@@ -199,6 +244,17 @@ export function LiveScoreboard({
                 </button>
               )}
             </div>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setSoundEnabled((prev) => !prev)}
+                aria-label={soundEnabled ? 'Mute tap audio' : 'Enable tap audio'}
+                title={soundEnabled ? 'Tap audio ON (click to mute)' : 'Tap audio OFF (click to enable)'}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+              >
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#C9F34B]" /> : <VolumeX className="w-4 h-4 text-white/60" />}
+              </button>
+            )}
             {headerActions}
           </div>
         </div>
@@ -235,19 +291,19 @@ export function LiveScoreboard({
               {set.winnerSide === 'A' && <Badge variant="lime">WINNER</Badge>}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5 min-w-0 flex-1">
                 {activePlayersA.map((p) => (
                   <span
                     key={p.id}
-                    className="rounded-full bg-[#E6E1F6] px-2.5 py-1 text-xs font-bold text-[#17182C]"
+                    className="rounded-full bg-[#E6E1F6] px-2.5 py-1 text-xs font-bold text-[#17182C] break-words"
                   >
                     {p.name}
                   </span>
                 ))}
               </div>
-              <div className="rounded-2xl bg-[#C9F34B] border-2 border-[#17182C]/15 px-5 py-2 min-w-[84px] text-center shadow-inner">
-                <span className="font-display text-5xl sm:text-6xl font-extrabold tabular-nums text-[#17182C] leading-none">
+              <div className="rounded-2xl bg-[#C9F34B] border-2 border-[#17182C]/15 px-3.5 sm:px-5 py-2 min-w-[70px] sm:min-w-[84px] text-center shadow-inner shrink-0">
+                <span className="font-display text-4xl sm:text-6xl font-extrabold tabular-nums text-[#17182C] leading-none">
                   {set.teamAScore}
                 </span>
               </div>
@@ -283,19 +339,19 @@ export function LiveScoreboard({
               {set.winnerSide === 'B' && <Badge variant="lime">WINNER</Badge>}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5 min-w-0 flex-1">
                 {activePlayersB.map((p) => (
                   <span
                     key={p.id}
-                    className="rounded-full bg-[#E6E1F6] px-2.5 py-1 text-xs font-bold text-[#17182C]"
+                    className="rounded-full bg-[#E6E1F6] px-2.5 py-1 text-xs font-bold text-[#17182C] break-words"
                   >
                     {p.name}
                   </span>
                 ))}
               </div>
-              <div className="rounded-2xl bg-[#C9F34B] border-2 border-[#17182C]/15 px-5 py-2 min-w-[84px] text-center shadow-inner">
-                <span className="font-display text-5xl sm:text-6xl font-extrabold tabular-nums text-[#17182C] leading-none">
+              <div className="rounded-2xl bg-[#C9F34B] border-2 border-[#17182C]/15 px-3.5 sm:px-5 py-2 min-w-[70px] sm:min-w-[84px] text-center shadow-inner shrink-0">
+                <span className="font-display text-4xl sm:text-6xl font-extrabold tabular-nums text-[#17182C] leading-none">
                   {set.teamBScore}
                 </span>
               </div>
@@ -390,25 +446,62 @@ export function LiveScoreboard({
             </div>
           )}
 
+          {/* 5-second Cooldown Feedback Bar */}
+          {!isCompleted && isCooldownActive && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl bg-[#17182C] text-white px-4 py-2.5 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1.5 text-[#C9F34B]">
+                  <Lock className="w-3.5 h-3.5" />
+                  Point recorded! Scoring locked for {cooldownSeconds}s to prevent double-taps
+                </span>
+                <span className="font-mono tabular-nums text-[#C9F34B]">{cooldownSeconds}s</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#C9F34B] transition-[width] duration-100 ease-linear"
+                  style={{ width: `${cooldownPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* TWO HUGE COURTSIDE +1 BUTTONS */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Button
               variant="primary"
               size="xl"
-              disabled={isCompleted}
+              disabled={isCompleted || isCooldownActive}
               onClick={() => handleScoreClick('A')}
-              className="py-5 sm:py-6 text-xl sm:text-2xl font-display uppercase tracking-wide shadow-lg shadow-[#2638C7]/25"
+              className="py-5 sm:py-6 text-lg sm:text-2xl font-display uppercase tracking-wide shadow-lg shadow-[#2638C7]/25 whitespace-normal text-center"
             >
-              <span>+1 {teamA.name}</span>
+              {isCooldownActive && !isCompleted ? (
+                <span className="inline-flex items-center gap-2">
+                  <Lock className="w-5 h-5" />
+                  <span>Wait {cooldownSeconds}s</span>
+                </span>
+              ) : (
+                <span className="break-words">+1 {teamA.name}</span>
+              )}
             </Button>
             <Button
               variant="coral"
               size="xl"
-              disabled={isCompleted}
+              disabled={isCompleted || isCooldownActive}
               onClick={() => handleScoreClick('B')}
-              className="py-5 sm:py-6 text-xl sm:text-2xl font-display uppercase tracking-wide shadow-lg shadow-[#F16C50]/25"
+              className="py-5 sm:py-6 text-lg sm:text-2xl font-display uppercase tracking-wide shadow-lg shadow-[#F16C50]/25 whitespace-normal text-center"
             >
-              <span>+1 {teamB.name}</span>
+              {isCooldownActive && !isCompleted ? (
+                <span className="inline-flex items-center gap-2">
+                  <Lock className="w-5 h-5" />
+                  <span>Wait {cooldownSeconds}s</span>
+                </span>
+              ) : (
+                <span className="break-words">+1 {teamB.name}</span>
+              )}
             </Button>
           </div>
 
@@ -418,7 +511,10 @@ export function LiveScoreboard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={onUndo}
+                onClick={() => {
+                  clearCooldown();
+                  onUndo();
+                }}
                 disabled={set.events.length === 0}
               >
                 <Undo2 className="w-4 h-4" />
@@ -475,14 +571,14 @@ export function LiveScoreboard({
               return (
                 <div
                   key={evt.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#F5F2E8] px-3.5 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl bg-[#F5F2E8] px-3.5 py-2 text-xs"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono font-bold text-[#17182C]/45">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                    <span className="font-mono font-bold text-[#17182C]/45 shrink-0">
                       #{recentEvents.length - index}
                     </span>
                     {evt.type === 'point' ? (
-                      <div className="truncate">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
                           className={cn(
                             'font-extrabold',
@@ -492,18 +588,18 @@ export function LiveScoreboard({
                           +1 {scoringName}
                         </span>
                         {shotLabel && evt.shotType !== 'other' && (
-                          <span className="ml-1.5 rounded-full bg-[#C9F34B] px-2 py-0.5 text-[10px] font-bold text-[#17182C]">
+                          <span className="rounded-full bg-[#C9F34B] px-2 py-0.5 text-[10px] font-bold text-[#17182C]">
                             {shotLabel}
                           </span>
                         )}
                         {playerName && (
-                          <span className="ml-1.5 font-semibold text-[#17182C]/80">
+                          <span className="font-semibold text-[#17182C]/80">
                             by {playerName}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="font-semibold text-[#17182C]/80 truncate">
+                      <span className="font-semibold text-[#17182C]/80 break-words">
                         {evt.note || 'Score updated'}
                       </span>
                     )}
@@ -670,7 +766,10 @@ export function LiveScoreboard({
       <ConfirmDialog
         open={showResetConfirm}
         onClose={() => setShowResetConfirm(false)}
-        onConfirm={onResetSet}
+        onConfirm={() => {
+          clearCooldown();
+          onResetSet();
+        }}
         title="Reset Set Score?"
         description="This will clear all recorded point events in this set and reset both teams back to 0 - 0."
         confirmLabel="Yes, Reset Set"

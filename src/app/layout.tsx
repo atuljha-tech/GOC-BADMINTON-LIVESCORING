@@ -3,6 +3,7 @@ import { Barlow_Condensed, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/g
 import './globals.css';
 import { GocDataProvider } from '@/lib/storage/context';
 import { AppShell } from '@/components/layout/AppShell';
+import { AuthGate } from '@/components/auth/AuthGate';
 
 const barlowCondensed = Barlow_Condensed({
   variable: '--font-barlow-condensed',
@@ -44,9 +45,11 @@ export default function RootLayout({
       className={`${barlowCondensed.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#F5F2E8] text-[#17182C] selection:bg-[#C9F34B] selection:text-[#17182C]">
-        <GocDataProvider>
-          <AppShell>{children}</AppShell>
-        </GocDataProvider>
+        <AuthGate>
+          <GocDataProvider>
+            <AppShell>{children}</AppShell>
+          </GocDataProvider>
+        </AuthGate>
       </body>
     </html>
   );

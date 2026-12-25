@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { IndividualMatchModel, stripMongoFields } from '@/lib/db/models';
+import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
 import type { IndividualMatch } from '@/types';
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   await connection();
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     const { id } = await context.params;
     await connectToDatabase();
@@ -26,6 +28,7 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     const { id } = await context.params;
     const body = (await req.json()) as IndividualMatch;
@@ -51,9 +54,10 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     const { id } = await context.params;
     await connectToDatabase();

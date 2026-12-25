@@ -29,12 +29,12 @@ export interface Fixture {
 
 export interface TournamentConfig {
   numberOfTeams: number;
-  playersPerTeam: number;
-  setsPerFixture: number; // Default 2
+  playersPerTeam: number; // Default 6
+  setsPerFixture: number; // Default 3
   pointsPerSet: number; // Default 15
   winByTwo: boolean; // Default false (straight target)
   finalistsCount: number; // Default 2
-  finalSetsCount: number; // Default 2 (or 3 for tiebreak decider)
+  finalSetsCount: number; // Default 3
   enforceParticipationRule: boolean; // Default true
 }
 

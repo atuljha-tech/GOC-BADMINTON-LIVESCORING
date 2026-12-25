@@ -28,7 +28,9 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Minus,
   Plus,
+  Settings2,
   ShieldAlert,
   Sparkles,
   Trophy,
@@ -41,12 +43,14 @@ export function TournamentLiveScoringTab({
   onSelectFixture,
   onUpdateFixture,
   onGoToStandings,
+  onEditTournament,
 }: {
   tournament: Tournament;
   selectedFixtureId: string | null;
   onSelectFixture: (fixtureId: string) => void;
   onUpdateFixture: (updatedFixture: Fixture) => void;
   onGoToStandings: () => void;
+  onEditTournament?: () => void;
 }) {
   const allFixtures = useMemo(
     () => [
@@ -280,6 +284,17 @@ export function TournamentLiveScoringTab({
     setActiveSetIdx(nextSets.length - 1);
   };
 
+  const handleRemoveLastUpcomingSet = () => {
+    if (activeFixture.sets.length <= 1) return;
+    const last = activeFixture.sets[activeFixture.sets.length - 1];
+    if (last?.status !== 'upcoming') return;
+    const nextSets = activeFixture.sets.slice(0, -1);
+    persistSets(nextSets);
+    if (activeSetIdx >= nextSets.length) {
+      setActiveSetIdx(nextSets.length - 1);
+    }
+  };
+
   const renderPairPickerForTeam = (
     team: Team,
     side: 'A' | 'B',
@@ -371,15 +386,15 @@ export function TournamentLiveScoringTab({
     <div className="space-y-5">
       {/* Fixture Switcher Bar */}
       <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-extrabold uppercase text-[#17182C]/60">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-xs font-extrabold uppercase text-[#17182C]/60 shrink-0">
               Select Fixture:
             </span>
             <select
               value={activeFixture.id}
               onChange={(e) => onSelectFixture(e.target.value)}
-              className="rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 px-3 py-2 text-sm font-extrabold"
+              className="w-full sm:w-auto max-w-full min-w-0 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 px-3 py-2 text-sm font-extrabold"
             >
               {allFixtures.map((f) => {
                 const tA = teamMap.get(f.teamAId);
@@ -392,16 +407,22 @@ export function TournamentLiveScoringTab({
                 );
               })}
             </select>
+            {onEditTournament && (
+              <Button variant="outline" size="sm" onClick={onEditTournament}>
+                <Settings2 className="w-3.5 h-3.5" />
+                <span>Squads &amp; Format</span>
+              </Button>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {activeFixture.sets.map((s, idx) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setActiveSetIdx(idx)}
                 className={cn(
-                  'rounded-full px-3.5 py-1.5 text-xs font-extrabold border cursor-pointer transition-all',
+                  'rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-extrabold border cursor-pointer transition-all whitespace-nowrap',
                   activeSetIdx === idx
                     ? 'bg-[#17182C] text-[#C9F34B] border-[#17182C]'
                     : 'bg-[#F5F2E8] text-[#17182C] border-[#17182C]/10'
@@ -410,6 +431,30 @@ export function TournamentLiveScoringTab({
                 Set {s.setNumber} ({s.teamAScore}-{s.teamBScore})
               </button>
             ))}
+            {activeFixture.sets.length < 7 && (
+              <button
+                type="button"
+                onClick={handleAddDeciderSet}
+                title="Add another set to this fixture"
+                className="inline-flex items-center gap-1 rounded-full bg-[#C9F34B] text-[#17182C] border border-[#17182C]/15 px-3 py-1.5 text-xs font-extrabold cursor-pointer hover:brightness-95 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Set</span>
+              </button>
+            )}
+            {activeFixture.sets.length > 1 &&
+              activeFixture.sets[activeFixture.sets.length - 1]?.status === 'upcoming' && (
+                <button
+                  type="button"
+                  onClick={handleRemoveLastUpcomingSet}
+                  title="Remove last unstarted set"
+                  aria-label="Remove last upcoming set"
+                  className="inline-flex items-center gap-1 rounded-full bg-white text-red-600 border border-red-200 px-2.5 py-1.5 text-xs font-extrabold cursor-pointer hover:bg-red-50 whitespace-nowrap"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                  <span>Set {activeFixture.sets.length}</span>
+                </button>
+              )}
           </div>
         </div>
       </Card>
@@ -478,7 +523,7 @@ export function TournamentLiveScoringTab({
                   <h3 className="font-display text-2xl font-extrabold uppercase text-[#17182C]">
                     Participation Rule Incomplete
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#17182C]/80 mt-1">
+                  <p className="text-xs sm:text-sm text-[#17182C]/80 mt-1 break-words">
                     Every squad member must play in at least one set before completing this league
                     fixture. Missing:{' '}
                     <strong>
@@ -487,7 +532,7 @@ export function TournamentLiveScoringTab({
                         ...participation.teamB.missingPlayers.map((p) => `${p.name} (${teamB.name})`),
                       ].join(', ')}
                     </strong>
-                    . You can edit Set 2 pairs or reset Set 2, or explicitly override below.
+                    . You can edit set pairs, add a set, or explicitly override below.
                   </p>
                 </div>
               </div>
@@ -584,7 +629,7 @@ export function TournamentLiveScoringTab({
           )}
 
           <div className="flex justify-end">
-            <Button variant="primary" size="lg" onClick={handleStartSetWithPairs}>
+            <Button variant="primary" size="lg" onClick={handleStartSetWithPairs} className="w-full sm:w-auto">
               <span>Lock Pairs & Start Set {currentSet.setNumber}</span>
               <ArrowRight className="w-4 h-4" />
             </Button>

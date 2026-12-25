@@ -66,14 +66,14 @@ export function GlobalLeaderboards() {
     <div className="space-y-5">
       {/* Selector & View Switcher */}
       <Card className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-extrabold uppercase text-[#17182C]/60">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto min-w-0">
+          <span className="text-xs font-extrabold uppercase text-[#17182C]/60 shrink-0">
             Tournament:
           </span>
           <select
             value={activeTournament.id}
             onChange={(e) => setSelectedTournamentId(e.target.value)}
-            className="rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 px-3.5 py-2 text-sm font-extrabold"
+            className="w-full sm:w-auto max-w-full min-w-0 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 px-3.5 py-2 text-sm font-extrabold"
           >
             {tournaments.map((t) => (
               <option key={t.id} value={t.id}>
@@ -84,7 +84,7 @@ export function GlobalLeaderboards() {
           <Badge variant="lavender">{activeTournament.teams.length} Teams</Badge>
         </div>
 
-        <div className="inline-flex rounded-full bg-[#F5F2E8] p-1 border border-[#17182C]/10">
+        <div className="flex flex-wrap sm:inline-flex rounded-2xl sm:rounded-full bg-[#F5F2E8] p-1 border border-[#17182C]/10 gap-1 w-full sm:w-auto">
           {[
             { id: 'standings' as const, label: 'Points Table' },
             { id: 'players' as const, label: 'Best Smasher & Players' },

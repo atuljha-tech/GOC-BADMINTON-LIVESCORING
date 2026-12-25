@@ -32,6 +32,7 @@ import {
   ArrowUp,
   CheckCircle2,
   Crown,
+  Minus,
   Plus,
   Shuffle,
   Trash2,
@@ -67,7 +68,7 @@ function createEmptyTeam(index: number, playersCount: number): Team {
     id: generateId('plr'),
     name: `Player ${pIdx + 1}`,
     isCaptain: pIdx === 0,
-    isDefaultSubstitute: playersCount >= 5 && pIdx === playersCount - 1,
+    isDefaultSubstitute: false,
   }));
   return {
     id: generateId('team'),
@@ -90,19 +91,41 @@ export function TournamentWizard({
   const [error, setError] = useState('');
 
   // Step 1: Info & Config
+  const defaultTeams = settings.defaultTeamsCount || 4;
+  const defaultPlayers = settings.defaultPlayersPerTeam || 6;
+  const defaultSets = settings.defaultSetsPerFixture || 3;
+  const defaultPoints = settings.defaultPointsPerSet || 15;
+
   const [name, setName] = useState('');
   const [date, setDate] = useState(todayISO());
   const [venue, setVenue] = useState('');
   const [description, setDescription] = useState('');
-  const [numberOfTeams, setNumberOfTeams] = useState(settings.defaultTeamsCount || 4);
-  const [playersPerTeam, setPlayersPerTeam] = useState(settings.defaultPlayersPerTeam || 5);
-  const [setsPerFixture, setSetsPerFixture] = useState(settings.defaultSetsPerFixture || 2);
-  const [pointsPerSet, setPointsPerSet] = useState(settings.defaultPointsPerSet || 15);
+  const [numberOfTeamsStr, setNumberOfTeamsStr] = useState(String(defaultTeams));
+  const [playersPerTeamStr, setPlayersPerTeamStr] = useState(String(defaultPlayers));
+  const [setsPerFixtureStr, setSetsPerFixtureStr] = useState(String(defaultSets));
+  const [pointsPerSetStr, setPointsPerSetStr] = useState(String(defaultPoints));
+
+  const numberOfTeams = Number.parseInt(numberOfTeamsStr, 10) || 0;
+  const playersPerTeam = Number.parseInt(playersPerTeamStr, 10) || 0;
+  const setsPerFixture = Number.parseInt(setsPerFixtureStr, 10) || 0;
+  const pointsPerSet = Number.parseInt(pointsPerSetStr, 10) || 0;
+
+  const stepNumInput = (
+    current: string,
+    setter: (v: string) => void,
+    delta: number,
+    min: number,
+    max: number
+  ) => {
+    const parsed = Number.parseInt(current, 10);
+    const base = Number.isNaN(parsed) ? min : parsed;
+    setter(String(Math.min(max, Math.max(min, base + delta))));
+  };
 
   // Step 2: Teams
   const [teams, setTeams] = useState<Team[]>(() =>
-    Array.from({ length: settings.defaultTeamsCount || 4 }, (_, i) =>
-      createEmptyTeam(i, settings.defaultPlayersPerTeam || 5)
+    Array.from({ length: defaultTeams }, (_, i) =>
+      createEmptyTeam(i, defaultPlayers)
     )
   );
 
@@ -140,6 +163,14 @@ export function TournamentWizard({
       setError('Players per team must be between 2 and 12.');
       return;
     }
+    if (setsPerFixture < 1 || setsPerFixture > 7) {
+      setError('Sets per match must be between 1 and 7.');
+      return;
+    }
+    if (pointsPerSet < 1 || pointsPerSet > 50) {
+      setError('Points per set must be between 1 and 50.');
+      return;
+    }
 
     setTeams((prev) => {
       const next = [...prev];
@@ -157,8 +188,11 @@ export function TournamentWizard({
             id: generateId('plr'),
             name: `Player ${pCopy.length + 1}`,
             isCaptain: pCopy.length === 0,
-            isDefaultSubstitute: playersPerTeam >= 5 && pCopy.length === playersPerTeam - 1,
+            isDefaultSubstitute: false,
           });
+        }
+        if (pCopy.length > playersPerTeam) {
+          pCopy.length = playersPerTeam;
         }
         return { ...t, players: pCopy };
       });
@@ -198,12 +232,29 @@ export function TournamentWizard({
   const handleStep3Next = () => {
     setError('');
     const cfg = buildConfig();
+    const validTeamIds = new Set(teams.map((t) => t.id));
     if (fixtures.length === 0) {
       if (format === 'round_robin') {
         setFixtures(generateRoundRobinFixtures(teams, cfg, true));
       } else if (format === 'knockout') {
         setFixtures(generateKnockoutFixtures(teams, cfg, true));
       }
+    } else {
+      // Keep existing fixture sets synced with updated config & teams
+      const teamLookup = new Map(teams.map((t) => [t.id, t]));
+      setFixtures((prev) =>
+        prev
+          .filter((f) => validTeamIds.has(f.teamAId) && validTeamIds.has(f.teamBId))
+          .map((f, idx) => {
+            const tA = teamLookup.get(f.teamAId)!;
+            const tB = teamLookup.get(f.teamBId)!;
+            return {
+              ...f,
+              order: idx + 1,
+              sets: createFixtureSets(tA, tB, cfg.setsPerFixture, cfg.pointsPerSet, cfg.winByTwo),
+            };
+          })
+      );
     }
     setManualTeamAId(teams[0]?.id ?? '');
     setManualTeamBId(teams[1]?.id ?? '');
@@ -426,32 +477,68 @@ export function TournamentWizard({
                 className="w-full rounded-xl border border-[#17182C]/15 px-4 py-2.5 text-sm font-medium"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-extrabold uppercase text-[#17182C]/70 mb-1">
-                  Teams
+                  Teams (2–16)
                 </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={16}
-                  value={numberOfTeams}
-                  onChange={(e) => setNumberOfTeams(Number(e.target.value) || 4)}
-                  className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2.5 text-sm font-bold"
-                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepNumInput(numberOfTeamsStr, setNumberOfTeamsStr, -1, 2, 16)}
+                    aria-label="Decrease teams"
+                    className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min={2}
+                    max={16}
+                    value={numberOfTeamsStr}
+                    onChange={(e) => setNumberOfTeamsStr(e.target.value)}
+                    className="w-full min-w-0 rounded-xl border border-[#17182C]/15 px-3 py-2 text-center text-sm font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => stepNumInput(numberOfTeamsStr, setNumberOfTeamsStr, 1, 2, 16)}
+                    aria-label="Increase teams"
+                    className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-extrabold uppercase text-[#17182C]/70 mb-1">
-                  Players / Team
+                  Players / Team (2–12)
                 </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={12}
-                  value={playersPerTeam}
-                  onChange={(e) => setPlayersPerTeam(Number(e.target.value) || 5)}
-                  className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2.5 text-sm font-bold"
-                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepNumInput(playersPerTeamStr, setPlayersPerTeamStr, -1, 2, 12)}
+                    aria-label="Decrease players per team"
+                    className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min={2}
+                    max={12}
+                    value={playersPerTeamStr}
+                    onChange={(e) => setPlayersPerTeamStr(e.target.value)}
+                    className="w-full min-w-0 rounded-xl border border-[#17182C]/15 px-3 py-2 text-center text-sm font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => stepNumInput(playersPerTeamStr, setPlayersPerTeamStr, 1, 2, 12)}
+                    aria-label="Increase players per team"
+                    className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -459,29 +546,65 @@ export function TournamentWizard({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-extrabold uppercase text-[#17182C]/70 mb-1">
-                Sets per League Fixture
+                Sets per Match (1–7)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={setsPerFixture}
-                onChange={(e) => setSetsPerFixture(Number(e.target.value) || 2)}
-                className="w-full rounded-xl border border-[#17182C]/15 px-4 py-2.5 text-sm font-bold"
-              />
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => stepNumInput(setsPerFixtureStr, setSetsPerFixtureStr, -1, 1, 7)}
+                  aria-label="Decrease sets per match"
+                  className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={7}
+                  value={setsPerFixtureStr}
+                  onChange={(e) => setSetsPerFixtureStr(e.target.value)}
+                  className="w-full min-w-0 rounded-xl border border-[#17182C]/15 px-4 py-2 text-center text-sm font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => stepNumInput(setsPerFixtureStr, setSetsPerFixtureStr, 1, 1, 7)}
+                  aria-label="Increase sets per match"
+                  className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-xs font-extrabold uppercase text-[#17182C]/70 mb-1">
-                Points per Set
+                Points per Set (1–50)
               </label>
-              <input
-                type="number"
-                min={5}
-                max={30}
-                value={pointsPerSet}
-                onChange={(e) => setPointsPerSet(Number(e.target.value) || 15)}
-                className="w-full rounded-xl border border-[#17182C]/15 px-4 py-2.5 text-sm font-bold"
-              />
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => stepNumInput(pointsPerSetStr, setPointsPerSetStr, -1, 1, 50)}
+                  aria-label="Decrease points per set"
+                  className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={pointsPerSetStr}
+                  onChange={(e) => setPointsPerSetStr(e.target.value)}
+                  className="w-full min-w-0 rounded-xl border border-[#17182C]/15 px-4 py-2 text-center text-sm font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => stepNumInput(pointsPerSetStr, setPointsPerSetStr, 1, 1, 50)}
+                  aria-label="Increase points per set"
+                  className="w-9 h-10 rounded-xl bg-[#F5F2E8] border border-[#17182C]/15 flex items-center justify-center shrink-0 cursor-pointer hover:border-[#2638C7]"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -504,7 +627,7 @@ export function TournamentWizard({
             </p>
           )}
 
-          <div className="flex justify-between pt-2">
+          <div className="flex flex-wrap justify-between gap-2 pt-2">
             <Button variant="outline" onClick={onCancel}>
               Cancel
             </Button>
@@ -685,7 +808,7 @@ export function TournamentWizard({
                           )
                         }
                         placeholder={`Player ${pIdx + 1}`}
-                        className="flex-1 rounded-xl bg-white border border-[#17182C]/15 px-3 py-1.5 text-xs font-semibold"
+                        className="flex-1 min-w-0 rounded-xl bg-white border border-[#17182C]/15 px-3 py-1.5 text-xs font-semibold"
                       />
                       <button
                         type="button"
@@ -706,7 +829,7 @@ export function TournamentWizard({
                           )
                         }
                         className={cn(
-                          'w-7 h-7 rounded-full flex items-center justify-center border cursor-pointer',
+                          'w-7 h-7 rounded-full flex items-center justify-center border cursor-pointer shrink-0',
                           p.isCaptain
                             ? 'bg-[#C9F34B] text-[#17182C] border-[#17182C]/20'
                             : 'bg-white text-[#17182C]/35 border-[#17182C]/10'
@@ -734,7 +857,7 @@ export function TournamentWizard({
                           )
                         }
                         className={cn(
-                          'px-2 h-7 rounded-full text-[10px] font-extrabold border cursor-pointer',
+                          'px-2 h-7 rounded-full text-[10px] font-extrabold border cursor-pointer shrink-0',
                           p.isDefaultSubstitute
                             ? 'bg-[#F16C50] text-white border-[#F16C50]'
                             : 'bg-white text-[#17182C]/50 border-[#17182C]/10'
@@ -757,7 +880,7 @@ export function TournamentWizard({
                               )
                             )
                           }
-                          className="w-7 h-7 rounded-full bg-white text-red-600 flex items-center justify-center border border-[#17182C]/10 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-white text-red-600 flex items-center justify-center border border-[#17182C]/10 cursor-pointer shrink-0"
                           aria-label="Remove player"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -776,7 +899,7 @@ export function TournamentWizard({
             </p>
           )}
 
-          <div className="flex justify-between pt-2">
+          <div className="flex flex-wrap justify-between gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(1)}>
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
@@ -844,7 +967,7 @@ export function TournamentWizard({
             ))}
           </div>
 
-          <div className="flex justify-between pt-2">
+          <div className="flex flex-wrap justify-between gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(2)}>
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
@@ -971,11 +1094,11 @@ export function TournamentWizard({
                         <span className="w-7 h-7 rounded-full bg-[#17182C] text-[#C9F34B] font-mono text-xs font-bold flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <select
                             value={f.teamAId}
                             onChange={(e) => updateFixtureTeams(f.id, e.target.value, f.teamBId)}
-                            className="rounded-xl bg-white border border-[#17182C]/15 px-2.5 py-1.5 text-xs font-extrabold"
+                            className="min-w-0 max-w-full rounded-xl bg-white border border-[#17182C]/15 px-2.5 py-1.5 text-xs font-extrabold"
                           >
                             {teams.map((t) => (
                               <option key={t.id} value={t.id}>
@@ -987,7 +1110,7 @@ export function TournamentWizard({
                           <select
                             value={f.teamBId}
                             onChange={(e) => updateFixtureTeams(f.id, f.teamAId, e.target.value)}
-                            className="rounded-xl bg-white border border-[#17182C]/15 px-2.5 py-1.5 text-xs font-extrabold"
+                            className="min-w-0 max-w-full rounded-xl bg-white border border-[#17182C]/15 px-2.5 py-1.5 text-xs font-extrabold"
                           >
                             {teams.map((t) => (
                               <option key={t.id} value={t.id}>
@@ -1050,7 +1173,7 @@ export function TournamentWizard({
             </p>
           )}
 
-          <div className="flex justify-between pt-2">
+          <div className="flex flex-wrap justify-between gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(3)}>
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>

@@ -49,8 +49,8 @@ export function TournamentPointsTableTab({
           </Badge>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table className="w-full min-w-[640px] text-left border-collapse text-sm">
             <thead>
               <tr className="border-b-2 border-[#17182C]/10 text-[11px] font-extrabold uppercase tracking-wider text-[#17182C]/60">
                 <th className="py-3 pr-3">Pos</th>

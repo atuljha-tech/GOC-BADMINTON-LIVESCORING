@@ -89,17 +89,17 @@ export function TournamentFixturesTab({
               </div>
 
               {/* Teams & Aggregate Score */}
-              <div className="flex items-center justify-between gap-3 my-3">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 sm:gap-3 my-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <TeamAvatar team={teamA} size="sm" />
                   <span className="font-extrabold text-sm truncate">{teamA.name}</span>
                 </div>
 
-                <div className="rounded-2xl bg-[#C9F34B] text-[#17182C] px-3.5 py-1.5 font-display text-2xl font-extrabold tabular-nums shrink-0">
+                <div className="rounded-2xl bg-[#C9F34B] text-[#17182C] px-2.5 sm:px-3.5 py-1.5 font-display text-xl sm:text-2xl font-extrabold tabular-nums shrink-0">
                   {fixture.aggregateScoreA} - {fixture.aggregateScoreB}
                 </div>
 
-                <div className="flex items-center gap-2.5 min-w-0 flex-1 justify-end">
+                <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
                   <span className="font-extrabold text-sm truncate text-right">{teamB.name}</span>
                   <TeamAvatar team={teamB} size="sm" />
                 </div>

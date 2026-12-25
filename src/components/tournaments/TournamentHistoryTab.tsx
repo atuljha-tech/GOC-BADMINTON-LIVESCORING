@@ -48,11 +48,11 @@ export function TournamentHistoryTab({
         return (
           <Card key={fixture.id} className="p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <Badge variant={fixture.stage === 'final' ? 'lime' : 'lavender'}>
                   {fixture.stage === 'final' ? 'GRAND FINAL' : fixture.roundLabel || `Fixture #${fixture.order}`}
                 </Badge>
-                <span className="font-display text-xl font-extrabold uppercase">
+                <span className="font-display text-lg sm:text-xl font-extrabold uppercase break-words">
                   {teamA.name} ({fixture.aggregateScoreA}) vs {teamB.name} ({fixture.aggregateScoreB})
                 </span>
               </div>

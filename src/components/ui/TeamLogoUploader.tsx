@@ -19,7 +19,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
   });
 
   // Resize/compress via canvas up to 256x256 to keep MongoDB documents compact and fast
-  return new Promise<string>((resolve) => {
+  return new Promise<string>((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
       const maxDim = 256;
@@ -39,14 +39,14 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        resolve(rawUrl);
+        reject(new Error('Could not initialize image compressor.'));
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
       const outputMime = file.type === 'image/png' ? 'image/png' : 'image/webp';
       resolve(canvas.toDataURL(outputMime, 0.85));
     };
-    img.onerror = () => resolve(rawUrl);
+    img.onerror = () => reject(new Error('Could not decode the selected image.'));
     img.src = rawUrl;
   });
 }
@@ -78,8 +78,8 @@ export function TeamLogoUploader({
       e.target.value = '';
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be under 5 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be under 10 MB.');
       e.target.value = '';
       return;
     }
@@ -153,7 +153,7 @@ export function TeamLogoUploader({
       </div>
 
       <p className="text-[10px] font-medium text-[#17182C]/55">
-        Optional • PNG, JPG or WEBP. Defaults to team avatar/initials if omitted.
+        Optional • PNG, JPG or WEBP (up to 10 MB). Defaults to team avatar/initials if omitted.
       </p>
 
       {error && <p className="text-[11px] font-bold text-red-600">{error}</p>}

@@ -42,7 +42,15 @@ export default function SettingsPage() {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMsg('');
-    await saveSettings(draft);
+    const normalized: AppSettings = {
+      ...draft,
+      defaultPointsPerSet: Math.min(50, Math.max(1, draft.defaultPointsPerSet || 15)),
+      defaultSetsPerFixture: Math.min(7, Math.max(1, draft.defaultSetsPerFixture || 3)),
+      defaultTeamsCount: Math.min(16, Math.max(2, draft.defaultTeamsCount || 4)),
+      defaultPlayersPerTeam: Math.min(12, Math.max(2, draft.defaultPlayersPerTeam || 6)),
+    };
+    await saveSettings(normalized);
+    setDraftOverride(null);
     setStatusMsg('Settings saved! New matches and tournaments will use these defaults.');
   };
 
@@ -123,8 +131,8 @@ export default function SettingsPage() {
                 Default Scoring &amp; Tournament Rules
               </h2>
               <p className="text-xs text-[#17182C]/65">
-                GOC default: 4 teams, 5 players/team, 2 sets/fixture, 15 points/set, Top 2 Final,
-                Cumulative Points.
+                GOC default: 4 teams, 6 players/team, 3 sets/match, 15 points/set, Top 2 Final,
+                Cumulative Points (all customizable per tournament).
               </p>
             </div>
             <Button
@@ -144,26 +152,32 @@ export default function SettingsPage() {
               </label>
               <input
                 type="number"
-                min={5}
-                max={30}
-                value={draft.defaultPointsPerSet}
+                min={1}
+                max={50}
+                value={draft.defaultPointsPerSet || ''}
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, defaultPointsPerSet: Number(e.target.value) || 15 }))
+                  setDraft((d) => ({
+                    ...d,
+                    defaultPointsPerSet: e.target.value === '' ? 0 : Number(e.target.value),
+                  }))
                 }
                 className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
               />
             </div>
             <div>
               <label className="block text-xs font-extrabold uppercase text-[#17182C]/70 mb-1">
-                Sets / League Fixture
+                Sets / Match
               </label>
               <input
                 type="number"
                 min={1}
-                max={5}
-                value={draft.defaultSetsPerFixture}
+                max={7}
+                value={draft.defaultSetsPerFixture || ''}
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, defaultSetsPerFixture: Number(e.target.value) || 2 }))
+                  setDraft((d) => ({
+                    ...d,
+                    defaultSetsPerFixture: e.target.value === '' ? 0 : Number(e.target.value),
+                  }))
                 }
                 className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
               />
@@ -176,9 +190,12 @@ export default function SettingsPage() {
                 type="number"
                 min={2}
                 max={16}
-                value={draft.defaultTeamsCount}
+                value={draft.defaultTeamsCount || ''}
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, defaultTeamsCount: Number(e.target.value) || 4 }))
+                  setDraft((d) => ({
+                    ...d,
+                    defaultTeamsCount: e.target.value === '' ? 0 : Number(e.target.value),
+                  }))
                 }
                 className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
               />
@@ -191,9 +208,12 @@ export default function SettingsPage() {
                 type="number"
                 min={2}
                 max={12}
-                value={draft.defaultPlayersPerTeam}
+                value={draft.defaultPlayersPerTeam || ''}
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, defaultPlayersPerTeam: Number(e.target.value) || 5 }))
+                  setDraft((d) => ({
+                    ...d,
+                    defaultPlayersPerTeam: e.target.value === '' ? 0 : Number(e.target.value),
+                  }))
                 }
                 className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
               />
@@ -211,8 +231,8 @@ export default function SettingsPage() {
                 className="w-4 h-4 accent-[#2638C7]"
               />
               <span>
-                Enforce 5-player participation rule across league sets (require organiser override
-                if someone sits out both sets)
+                Enforce full-squad participation rule across league sets (require organiser override
+                if any player sits out all sets)
               </span>
             </label>
 
@@ -318,7 +338,7 @@ export default function SettingsPage() {
 
           <Button
             variant="danger"
-            className="ml-auto"
+            className="sm:ml-auto"
             onClick={() => setShowResetConfirm(true)}
           >
             <Trash2 className="w-4 h-4" />

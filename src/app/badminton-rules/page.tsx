@@ -391,12 +391,12 @@ export default function BadmintonRulesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
             <div className="rounded-2xl bg-white/10 border border-white/10 p-4 sm:p-5 space-y-2">
               <div className="font-display text-xl font-extrabold text-[#C9F34B] uppercase">
-                1. Two 15-Point Doubles Sets
+                1. Three 15-Point Doubles Sets
               </div>
               <p className="text-white/90 leading-relaxed">
-                Every Round Robin league fixture consists of <strong>2 doubles sets</strong> played
-                to <strong>15 points each</strong> (configurable by the organiser). The combined
-                aggregate score across Set 1 + Set 2 determines the fixture winner.
+                Every Round Robin league fixture defaults to <strong>3 doubles sets</strong> played
+                to <strong>15 points each</strong> (fully configurable by the organiser). The combined
+                aggregate score across all sets determines the fixture winner.
               </p>
             </div>
 
@@ -405,8 +405,8 @@ export default function BadmintonRulesPage() {
                 2. Mandatory Squad Participation
               </div>
               <p className="text-white/90 leading-relaxed">
-                Every squad member must play in at least one set of every league fixture. Players
-                who sit out Set 1 as substitutes rotate into Set 2 unless the organiser explicitly
+                With <strong>6 players per team</strong> (customizable anytime), every squad member
+                plays in at least one set of every league fixture unless the organiser explicitly
                 approves an override.
               </p>
             </div>
@@ -417,8 +417,8 @@ export default function BadmintonRulesPage() {
               </div>
               <p className="text-white/90 leading-relaxed">
                 Teams do <strong>not</strong> receive 2-point match-win bonuses. Every single rally
-                point scored in Set 1 and Set 2 is added directly to the team&apos;s tournament
-                total (e.g., 15 + 12 = <strong>27 points</strong>).
+                point scored across all sets is added directly to the team&apos;s tournament
+                total (e.g., 15 + 12 + 15 = <strong>42 points</strong>).
               </p>
             </div>
 

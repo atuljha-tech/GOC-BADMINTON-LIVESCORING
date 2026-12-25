@@ -91,7 +91,7 @@ export function FinalsCelebration({
           </div>
         </div>
 
-        <div className="w-full lg:w-auto flex flex-col gap-3 min-w-[250px]">
+        <div className="w-full lg:w-auto flex flex-col gap-3 sm:min-w-[250px]">
           <div className="rounded-2xl bg-white/10 p-4 flex items-center gap-3">
             <TeamAvatar team={champion} size="md" />
             <div>

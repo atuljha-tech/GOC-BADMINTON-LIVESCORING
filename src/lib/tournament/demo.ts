@@ -12,7 +12,7 @@ function buildTeam(name: string, color: string, logoPreset: Team['logoPreset'], 
       id: generateId('plr'),
       name: pName,
       isCaptain: idx === 0,
-      isDefaultSubstitute: idx === 4,
+      isDefaultSubstitute: false,
     })),
   };
 }
@@ -88,7 +88,7 @@ function buildSimulatedSet(
 }
 
 /**
- * Generates an optional realistic 4-team, 5-players-per-team GOC Demo Tournament
+ * Generates an optional realistic 4-team, 6-players-per-team, 3-sets-per-fixture GOC Demo Tournament
  * with 5 completed fixtures and 1 upcoming fixture so users can test live scoring and Finals right away.
  */
 export function createDemoTournament(): Tournament {
@@ -98,6 +98,7 @@ export function createDemoTournament(): Tournament {
     'Vikram Nair',
     'Kabir Joshi',
     'Devansh Rao',
+    'Kunal Verma',
   ]);
   const flyers = buildTeam('Feather Flyers', '#F16C50', 'shuttle', [
     'Ishaan Verma',
@@ -105,6 +106,7 @@ export function createDemoTournament(): Tournament {
     'Arjun Malhotra',
     'Nikhil Menon',
     'Pranav Iyer',
+    'Sahil Chopra',
   ]);
   const titans = buildTeam('Drop Titans', '#17182C', 'crown', [
     'Karan Sethi',
@@ -112,6 +114,7 @@ export function createDemoTournament(): Tournament {
     'Manav Patel',
     'Yashvardhan Singh',
     'Tushar Jain',
+    'Raghav Bansal',
   ]);
   const aces = buildTeam('Net Aces', '#10B981', 'flame', [
     'Rishabh Sharma',
@@ -119,6 +122,7 @@ export function createDemoTournament(): Tournament {
     'Varun Desai',
     'Harshil Shah',
     'Anirudh Bhat',
+    'Tanmay Joshi',
   ]);
 
   const teams = [smashers, flyers, titans, aces];
@@ -132,12 +136,15 @@ export function createDemoTournament(): Tournament {
     s1A: number,
     s1B: number,
     s2A: number,
-    s2B: number
+    s2B: number,
+    s3A: number,
+    s3B: number
   ): Fixture => {
     const set1 = buildSimulatedSet(1, tA, tB, [0, 1], [0, 1], s1A, s1B, tA.players[0].id, tB.players[0].id);
-    const set2 = buildSimulatedSet(2, tA, tB, [2, 4], [2, 4], s2A, s2B, tA.players[2].id, tB.players[2].id);
-    const aggA = s1A + s2A;
-    const aggB = s1B + s2B;
+    const set2 = buildSimulatedSet(2, tA, tB, [2, 3], [2, 3], s2A, s2B, tA.players[2].id, tB.players[2].id);
+    const set3 = buildSimulatedSet(3, tA, tB, [4, 5], [4, 5], s3A, s3B, tA.players[4].id, tB.players[4].id);
+    const aggA = s1A + s2A + s3A;
+    const aggB = s1B + s2B + s3B;
     return {
       id: generateId('fix'),
       order,
@@ -146,7 +153,7 @@ export function createDemoTournament(): Tournament {
       teamAId: tA.id,
       teamBId: tB.id,
       status: 'completed',
-      sets: [set1, set2],
+      sets: [set1, set2, set3],
       aggregateScoreA: aggA,
       aggregateScoreB: aggB,
       winnerTeamId: aggA > aggB ? tA.id : aggB > aggA ? tB.id : null,
@@ -154,16 +161,16 @@ export function createDemoTournament(): Tournament {
       isTie: aggA === aggB,
       startedAt: now,
       completedAt: now,
-      elapsedSeconds: 1120 + order * 60,
+      elapsedSeconds: 1480 + order * 60,
     };
   };
 
   const fixtures: Fixture[] = [
-    makeCompletedFixture(1, 'Round 1', smashers, flyers, 15, 11, 13, 15),
-    makeCompletedFixture(2, 'Round 1', titans, aces, 15, 9, 15, 12),
-    makeCompletedFixture(3, 'Round 2', smashers, titans, 15, 13, 15, 10),
-    makeCompletedFixture(4, 'Round 2', flyers, aces, 15, 14, 12, 15),
-    makeCompletedFixture(5, 'Round 3', smashers, aces, 15, 8, 14, 15),
+    makeCompletedFixture(1, 'Round 1', smashers, flyers, 15, 11, 13, 15, 15, 12),
+    makeCompletedFixture(2, 'Round 1', titans, aces, 15, 9, 15, 12, 11, 15),
+    makeCompletedFixture(3, 'Round 2', smashers, titans, 15, 13, 15, 10, 14, 15),
+    makeCompletedFixture(4, 'Round 2', flyers, aces, 15, 14, 12, 15, 15, 10),
+    makeCompletedFixture(5, 'Round 3', smashers, aces, 15, 8, 14, 15, 15, 11),
     // 6th fixture left upcoming so the organiser can score it live & unlock Finals!
     {
       id: generateId('fix'),
@@ -194,8 +201,23 @@ export function createDemoTournament(): Tournament {
           setNumber: 2,
           targetPoints: 15,
           winByTwo: false,
-          teamAPairIds: [flyers.players[2].id, flyers.players[4].id],
-          teamBPairIds: [titans.players[2].id, titans.players[4].id],
+          teamAPairIds: [flyers.players[2].id, flyers.players[3].id],
+          teamBPairIds: [titans.players[2].id, titans.players[3].id],
+          teamAParticipantIds: [],
+          teamBParticipantIds: [],
+          teamAScore: 0,
+          teamBScore: 0,
+          status: 'upcoming',
+          winnerSide: null,
+          events: [],
+        },
+        {
+          id: generateId('set'),
+          setNumber: 3,
+          targetPoints: 15,
+          winByTwo: false,
+          teamAPairIds: [flyers.players[4].id, flyers.players[5].id],
+          teamBPairIds: [titans.players[4].id, titans.players[5].id],
           teamAParticipantIds: [],
           teamBParticipantIds: [],
           teamAScore: 0,
@@ -220,16 +242,16 @@ export function createDemoTournament(): Tournament {
     date: getTodayISO(),
     venue: 'GOC Arena Court 1 & 2',
     description:
-      'Sample 4-team round-robin tournament with 5 players per team, 2x15 doubles sets, and 5 completed fixtures ready for final round live scoring.',
+      'Sample 4-team round-robin tournament with 6 players per team, 3x15 doubles sets, and 5 completed fixtures ready for final round live scoring.',
     format: 'round_robin',
     config: {
       numberOfTeams: 4,
-      playersPerTeam: 5,
-      setsPerFixture: 2,
+      playersPerTeam: 6,
+      setsPerFixture: 3,
       pointsPerSet: 15,
       winByTwo: false,
       finalistsCount: 2,
-      finalSetsCount: 2,
+      finalSetsCount: 3,
       enforceParticipationRule: true,
     },
     teams,

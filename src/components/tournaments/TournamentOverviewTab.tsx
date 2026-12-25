@@ -23,6 +23,7 @@ import {
   MapPin,
   Play,
   Printer,
+  Settings2,
   Trash2,
   Trophy,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ export function TournamentOverviewTab({
   onCreateFinal,
   onExportJson,
   onExportCsv,
+  onEditRequest,
   onDeleteRequest,
 }: {
   tournament: Tournament;
@@ -46,6 +48,7 @@ export function TournamentOverviewTab({
   onCreateFinal: () => void;
   onExportJson: () => void;
   onExportCsv: () => void;
+  onEditRequest: () => void;
   onDeleteRequest: () => void;
 }) {
   const totalFixtures = tournament.fixtures.length;
@@ -96,6 +99,10 @@ export function TournamentOverviewTab({
           </div>
 
           <div className="no-print flex flex-wrap items-center gap-2">
+            <Button variant="lime" size="sm" onClick={onEditRequest}>
+              <Settings2 className="w-4 h-4" />
+              <span>Edit Squads &amp; Sets</span>
+            </Button>
             <Button variant="outline" size="sm" onClick={onExportJson}>
               <Download className="w-4 h-4" />
               <span>Export JSON</span>

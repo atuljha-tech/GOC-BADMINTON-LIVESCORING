@@ -6,6 +6,7 @@ import {
   TournamentModel,
 } from '@/lib/db/models';
 import { DEFAULT_APP_SETTINGS } from '@/lib/storage/repository';
+import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
 import type { GocExportBundle, IndividualMatch, Tournament } from '@/types';
 
 interface ImportPayload extends GocExportBundle {
@@ -14,6 +15,7 @@ interface ImportPayload extends GocExportBundle {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     const bundle = (await req.json()) as ImportPayload;
     await connectToDatabase();

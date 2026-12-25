@@ -2,10 +2,12 @@ import { NextRequest, NextResponse, connection } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { AppSettingsModel, stripMongoFields } from '@/lib/db/models';
 import { DEFAULT_APP_SETTINGS } from '@/lib/storage/repository';
+import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
 import type { AppSettings } from '@/types';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connection();
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     await connectToDatabase();
     const doc = await AppSettingsModel.findOne({ key: 'global' }).lean();
@@ -22,6 +24,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     const body = (await req.json()) as Partial<AppSettings>;
     await connectToDatabase();

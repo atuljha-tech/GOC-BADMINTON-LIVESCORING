@@ -40,7 +40,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'neo-pill-btn inline-flex items-center justify-center font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap',
+        'neo-pill-btn inline-flex items-center justify-center font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed text-center sm:whitespace-nowrap',
         variants[variant],
         sizes[size],
         fullWidth && 'w-full',

@@ -234,7 +234,7 @@ function IndividualMatchesContent() {
               value={p.name}
               onChange={(e) => updateTeamPlayer(setter, p.id, e.target.value)}
               placeholder={`Player ${idx + 1} name`}
-              className="flex-1 rounded-xl bg-white border border-[#17182C]/15 px-3 py-2 text-sm font-medium"
+              className="flex-1 min-w-0 rounded-xl bg-white border border-[#17182C]/15 px-3 py-2 text-sm font-medium"
             />
             {draft.players.length > 2 && (
               <button
@@ -254,7 +254,7 @@ function IndividualMatchesContent() {
         <span className="block text-xs font-bold uppercase text-[#17182C]/70">
           Starting Doubles Pair
         </span>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {[0, 1].map((slot) => (
             <select
               key={slot}
@@ -349,8 +349,10 @@ function IndividualMatchesContent() {
                   type="number"
                   min={1}
                   max={50}
-                  value={targetPoints}
-                  onChange={(e) => setCustomTargetPoints(Number(e.target.value) || 15)}
+                  value={targetPoints || ''}
+                  onChange={(e) =>
+                    setCustomTargetPoints(e.target.value === '' ? 0 : Number(e.target.value))
+                  }
                   className="w-full rounded-xl border border-[#17182C]/15 px-3.5 py-2 text-sm font-bold"
                 />
               </div>
@@ -440,16 +442,16 @@ function IndividualMatchesContent() {
 
                   <h3 className="font-display text-xl font-extrabold uppercase mb-3">{m.name}</h3>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F5F2E8] p-3">
-                    <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 sm:gap-3 rounded-2xl bg-[#F5F2E8] p-3">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <TeamAvatar team={m.teamA} size="sm" />
                       <span className="text-sm font-bold truncate">{m.teamA.name}</span>
                     </div>
-                    <div className="rounded-xl bg-[#17182C] text-[#C9F34B] px-3 py-1 font-display text-2xl font-extrabold tabular-nums shrink-0">
+                    <div className="rounded-xl bg-[#17182C] text-[#C9F34B] px-2.5 sm:px-3 py-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums shrink-0">
                       {m.set.teamAScore} - {m.set.teamBScore}
                     </div>
-                    <div className="flex items-center gap-2 min-w-0 justify-end">
-                      <span className="text-sm font-bold truncate">{m.teamB.name}</span>
+                    <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                      <span className="text-sm font-bold truncate text-right">{m.teamB.name}</span>
                       <TeamAvatar team={m.teamB} size="sm" />
                     </div>
                   </div>

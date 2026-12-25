@@ -31,12 +31,12 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17182C]/60 backdrop-blur-xs p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17182C]/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} rounded-[28px] bg-white border-2 border-[#17182C]/10 shadow-2xl p-6 my-auto animate-in fade-in zoom-in-95 duration-150`}
+        className={`w-full ${maxWidth} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[24px] sm:rounded-[28px] bg-white border-2 border-[#17182C]/10 shadow-2xl p-4 sm:p-6 my-auto animate-in fade-in zoom-in-95 duration-150`}
       >
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>

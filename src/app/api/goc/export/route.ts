@@ -1,4 +1,4 @@
-import { NextResponse, connection } from 'next/server';
+import { NextRequest, NextResponse, connection } from 'next/server';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import {
   AppSettingsModel,
@@ -7,10 +7,12 @@ import {
   stripMongoFields,
 } from '@/lib/db/models';
 import { DEFAULT_APP_SETTINGS } from '@/lib/storage/repository';
+import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
 import type { AppSettings, GocExportBundle, IndividualMatch, Tournament } from '@/types';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connection();
+  if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
   try {
     await connectToDatabase();
     const [tournaments, matches, settingsDoc] = await Promise.all([

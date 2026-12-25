@@ -127,7 +127,7 @@ export default function HistoryPage() {
 
       {/* Filter & Search Bar */}
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full bg-[#F5F2E8] p-1 border border-[#17182C]/10">
+        <div className="flex flex-wrap sm:inline-flex rounded-2xl sm:rounded-full bg-[#F5F2E8] p-1 border border-[#17182C]/10 gap-1 w-full sm:w-auto">
           {[
             { id: 'all' as const, label: 'All Matches' },
             { id: 'individual' as const, label: 'Individual' },
@@ -147,7 +147,7 @@ export default function HistoryPage() {
           ))}
         </div>
 
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+        <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] sm:max-w-sm">
           <Search className="w-4 h-4 text-[#17182C]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -243,7 +243,7 @@ export default function HistoryPage() {
                       <TeamAvatar team={teamB} size="xs" />
                       <span className="font-extrabold">{teamB.name}</span>
                     </div>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {fixture.sets.map((s) => (
                         <span
                           key={s.id}

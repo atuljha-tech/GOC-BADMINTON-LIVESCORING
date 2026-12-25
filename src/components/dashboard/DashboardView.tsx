@@ -166,7 +166,7 @@ export function DashboardView() {
               Launch a standalone doubles badminton match in seconds. Set up two teams, pick active
               doubles pairs, and score every rally live courtside.
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-2 text-xs font-semibold text-[#17182C]/80">
+            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-[#17182C]/80">
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#2638C7] shrink-0" />
                 <span>Add two teams & players</span>
@@ -210,17 +210,17 @@ export function DashboardView() {
               Create Tournament
             </h2>
             <p className="mt-2 text-sm text-[#17182C]/70 leading-relaxed">
-              Run a complete GOC badminton league with 5-player squads, 2-set doubles fixtures,
-              automatic participation rules, and cumulative points leaderboards.
+              Run a complete GOC badminton league with 6-player squads, 3-set doubles matches,
+              dynamic squad/set editing, and cumulative points leaderboards.
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-2 text-xs font-semibold text-[#17182C]/80">
+            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-[#17182C]/80">
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#F16C50] shrink-0" />
-                <span>Round-robin & custom</span>
+                <span>Round-robin &amp; custom</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#F16C50] shrink-0" />
-                <span>5-player participation check</span>
+                <span>Flexible players &amp; sets</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#F16C50] shrink-0" />
@@ -334,16 +334,16 @@ export function DashboardView() {
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <TeamAvatar team={m.teamA} size="sm" />
-                    <span className="font-bold truncate">{m.teamA.name}</span>
+                    <span className="font-bold text-sm truncate">{m.teamA.name}</span>
                   </div>
-                  <div className="rounded-xl bg-[#C9F34B] px-3 py-1 font-display text-2xl font-extrabold tabular-nums">
+                  <div className="rounded-xl bg-[#C9F34B] px-2.5 sm:px-3 py-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums shrink-0">
                     {m.set.teamAScore} - {m.set.teamBScore}
                   </div>
-                  <div className="flex items-center gap-2.5 min-w-0 justify-end">
-                    <span className="font-bold truncate">{m.teamB.name}</span>
+                  <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                    <span className="font-bold text-sm truncate text-right">{m.teamB.name}</span>
                     <TeamAvatar team={m.teamB} size="sm" />
                   </div>
                 </div>
@@ -359,20 +359,20 @@ export function DashboardView() {
 
             {stats.liveFixtures.map(({ tournament, fixture, teamA, teamB }) => (
               <Card key={fixture.id} interactive className="p-5 border-2 border-[#C9F34B]">
-                <div className="flex items-center justify-between mb-3">
-                  <Badge variant="live">LIVE • {tournament.name}</Badge>
-                  <span className="text-xs font-bold text-[#17182C]/60">{fixture.roundLabel}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <Badge variant="live" className="max-w-full truncate">LIVE • {tournament.name}</Badge>
+                  <span className="text-xs font-bold text-[#17182C]/60 shrink-0">{fixture.roundLabel}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {teamA && <TeamAvatar team={teamA} size="sm" />}
-                    <span className="font-bold truncate">{teamA?.name ?? 'Team A'}</span>
+                    <span className="font-bold text-sm truncate">{teamA?.name ?? 'Team A'}</span>
                   </div>
-                  <div className="rounded-xl bg-[#C9F34B] px-3 py-1 font-display text-2xl font-extrabold tabular-nums">
+                  <div className="rounded-xl bg-[#C9F34B] px-2.5 sm:px-3 py-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums shrink-0">
                     {fixture.aggregateScoreA} - {fixture.aggregateScoreB}
                   </div>
-                  <div className="flex items-center gap-2 min-w-0 justify-end">
-                    <span className="font-bold truncate">{teamB?.name ?? 'Team B'}</span>
+                  <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                    <span className="font-bold text-sm truncate text-right">{teamB?.name ?? 'Team B'}</span>
                     {teamB && <TeamAvatar team={teamB} size="sm" />}
                   </div>
                 </div>
@@ -520,7 +520,7 @@ export function DashboardView() {
                   m.winnerSide === 'A' ? m.teamA.name : m.winnerSide === 'B' ? m.teamB.name : 'Draw';
                 return (
                   <Card key={m.id} interactive className="p-4">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-[#17182C]/55 mb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-[#17182C]/55 mb-1.5">
                       <span>INDIVIDUAL • {formatDate(m.date)}</span>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="lime">{winner} Won</Badge>

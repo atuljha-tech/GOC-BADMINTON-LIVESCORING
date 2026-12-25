@@ -96,7 +96,7 @@ const TournamentConfigSchema = new Schema(
     pointsPerSet: { type: Number, required: true },
     winByTwo: { type: Boolean, default: false },
     finalistsCount: { type: Number, default: 2 },
-    finalSetsCount: { type: Number, default: 2 },
+    finalSetsCount: { type: Number, default: 3 },
     enforceParticipationRule: { type: Boolean, default: true },
   },
   { _id: false }
@@ -158,10 +158,10 @@ const AppSettingsSchema = new Schema<AppSettingsDoc>(
   {
     key: { type: String, required: true, unique: true, default: 'global' },
     defaultPointsPerSet: { type: Number, default: 15 },
-    defaultSetsPerFixture: { type: Number, default: 2 },
+    defaultSetsPerFixture: { type: Number, default: 3 },
     defaultWinByTwo: { type: Boolean, default: false },
     defaultTeamsCount: { type: Number, default: 4 },
-    defaultPlayersPerTeam: { type: Number, default: 5 },
+    defaultPlayersPerTeam: { type: Number, default: 6 },
     enforceParticipationRule: { type: Boolean, default: true },
     accentStyle: { type: String, enum: ['royal-lime', 'coral-navy'], default: 'royal-lime' },
     showCourtAnimations: { type: Boolean, default: true },

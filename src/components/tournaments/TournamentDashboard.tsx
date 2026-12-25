@@ -22,6 +22,7 @@ import { TournamentPlayerStatsTab } from './TournamentPlayerStatsTab';
 import { TournamentPairStatsTab } from './TournamentPairStatsTab';
 import { TournamentHistoryTab } from './TournamentHistoryTab';
 import { FinalsCelebration } from './FinalsCelebration';
+import { EditTournamentModal } from './EditTournamentModal';
 import {
   Activity,
   Award,
@@ -75,6 +76,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
     searchParams.get('fixture')
   );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   const standings = useMemo(() => calculateTournamentStandings(tournament), [tournament]);
   const playerStats = useMemo(() => calculateTournamentPlayerStats(tournament), [tournament]);
@@ -183,13 +185,13 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
       {/* Final Fixture Ready Callout */}
       {tournament.finalFixture && tournament.status !== 'completed' && (
         <Card tone="navy" className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#C9F34B] text-[#17182C] flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-[#C9F34B] text-[#17182C] flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <Badge variant="lime">GRAND FINAL READY</Badge>
-              <div className="font-display text-2xl font-extrabold uppercase text-white mt-0.5">
+              <div className="font-display text-xl sm:text-2xl font-extrabold uppercase text-white mt-0.5 break-words">
                 {tournament.teams.find((t) => t.id === tournament.finalFixture?.teamAId)?.name} vs{' '}
                 {tournament.teams.find((t) => t.id === tournament.finalFixture?.teamBId)?.name}
               </div>
@@ -220,7 +222,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer',
+                  'inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer',
                   active
                     ? 'bg-[#2638C7] text-white shadow-xs'
                     : 'text-[#17182C]/70 hover:text-[#17182C] hover:bg-[#F5F2E8]'
@@ -248,6 +250,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onCreateFinal={handleCreateFinal}
           onExportJson={handleExportJson}
           onExportCsv={handleExportCsv}
+          onEditRequest={() => setShowEditModal(true)}
           onDeleteRequest={() => setShowDeleteConfirm(true)}
         />
       )}
@@ -270,6 +273,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onSelectFixture={setSelectedFixtureId}
           onUpdateFixture={handleUpdateFixture}
           onGoToStandings={() => setActiveTab('standings')}
+          onEditTournament={() => setShowEditModal(true)}
         />
       )}
 
@@ -297,6 +301,15 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onEditFixtureSave={handleUpdateFixture}
         />
       )}
+
+      <EditTournamentModal
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        tournament={tournament}
+        onSave={async (updated) => {
+          await saveTournament(updated);
+        }}
+      />
 
       <ConfirmDialog
         open={showDeleteConfirm}

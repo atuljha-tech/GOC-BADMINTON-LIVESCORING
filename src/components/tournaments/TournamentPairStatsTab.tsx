@@ -30,11 +30,11 @@ export function TournamentPairStatsTab({ pairStats }: { pairStats: DoublesPairSt
               <div className="w-14 h-14 rounded-2xl bg-[#C9F34B] text-[#17182C] flex items-center justify-center shrink-0">
                 <Award className="w-8 h-8" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Badge variant="lime" className="mb-1">
                   #1 BEST DOUBLES PAIR
                 </Badge>
-                <h3 className="font-display text-3xl sm:text-4xl font-extrabold uppercase text-white leading-none">
+                <h3 className="font-display text-2xl sm:text-4xl font-extrabold uppercase text-white leading-none break-words">
                   {topPair.player1Name} & {topPair.player2Name}
                 </h3>
                 <p className="text-xs font-bold text-white/80 mt-1">
@@ -64,8 +64,8 @@ export function TournamentPairStatsTab({ pairStats }: { pairStats: DoublesPairSt
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table className="w-full min-w-[680px] text-left border-collapse text-sm">
             <thead>
               <tr className="border-b-2 border-[#17182C]/10 text-[11px] font-extrabold uppercase tracking-wider text-[#17182C]/60">
                 <th className="py-2.5 pr-3">#</th>

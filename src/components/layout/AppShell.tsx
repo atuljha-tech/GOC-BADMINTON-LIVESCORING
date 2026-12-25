@@ -8,6 +8,7 @@ import {
   BookOpen,
   History,
   LayoutDashboard,
+  LogOut,
   Medal,
   Menu,
   Settings,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useGocData } from '@/lib/storage/context';
+import { useAuth } from '@/components/auth/AuthGate';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -38,6 +40,7 @@ function isRouteActive(pathname: string, href: string): boolean {
 function NavigationChrome() {
   const pathname = usePathname() || '/';
   const { tournaments, individualMatches } = useGocData();
+  const { logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const liveCount =
@@ -53,14 +56,14 @@ function NavigationChrome() {
   return (
     <header className="no-print sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
       <div className="mx-auto max-w-7xl relative">
-        <div className="rounded-full bg-white/95 backdrop-blur-md border-2 border-[#17182C]/10 shadow-lg shadow-[#17182C]/5 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+        <div className="rounded-full bg-white/95 backdrop-blur-md border-2 border-[#17182C]/10 shadow-lg shadow-[#17182C]/5 px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand */}
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2.5 shrink-0 group"
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink group"
           >
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-[#17182C] border-2 border-[#2638C7]/25 shadow-sm group-hover:scale-105 transition-transform shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden bg-[#17182C] border-2 border-[#2638C7]/25 shadow-sm group-hover:scale-105 transition-transform shrink-0">
               <Image
                 src="/goc-logo.jpg"
                 alt="GOC Badminton Tournament Logo"
@@ -70,11 +73,11 @@ function NavigationChrome() {
                 priority
               />
             </div>
-            <div className="leading-none">
-              <span className="font-display text-2xl font-extrabold uppercase tracking-tight text-[#17182C]">
+            <div className="leading-none min-w-0">
+              <span className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#17182C] truncate block">
                 GOC <span className="text-[#2638C7]">SPORTS</span>
               </span>
-              <span className="block text-[10px] font-bold uppercase tracking-widest text-[#F16C50]">
+              <span className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#F16C50]">
                 Badminton Live
               </span>
             </div>
@@ -108,20 +111,30 @@ function NavigationChrome() {
             {liveCount > 0 ? (
               <Link
                 href="/tournaments"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#C9F34B] border border-[#17182C]/15 px-3 py-1.5 text-xs font-extrabold text-[#17182C] shadow-xs hover:brightness-95"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#C9F34B] border border-[#17182C]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#17182C] shadow-xs hover:brightness-95 whitespace-nowrap"
               >
-                <span className="h-2 w-2 rounded-full bg-[#F16C50] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#F16C50] animate-pulse shrink-0" />
                 <span>{liveCount} LIVE</span>
               </Link>
             ) : (
               <Link
                 href="/matches?new=1"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#2638C7] text-white px-4 py-2 text-xs font-bold hover:bg-[#1e2ea6] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#2638C7] text-white px-4 py-2 text-xs font-bold hover:bg-[#1e2ea6] transition-colors whitespace-nowrap"
               >
                 <Swords className="w-3.5 h-3.5" />
                 <span>Quick Match</span>
               </Link>
             )}
+
+            <button
+              type="button"
+              onClick={() => void logout()}
+              title="Lock / Sign Out"
+              aria-label="Sign out"
+              className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F5F2E8] hover:bg-red-50 text-[#17182C]/70 hover:text-red-600 border border-[#17182C]/10 cursor-pointer transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
 
             {/* Mobile / Tablet Top-Right Hamburger Menu Button */}
             <button
@@ -156,7 +169,7 @@ function NavigationChrome() {
             />
             <nav
               aria-label="Mobile navigation"
-              className="lg:hidden absolute right-0 top-[calc(100%+10px)] z-40 w-full max-w-xs rounded-[28px] bg-[#17182C] text-white p-3 shadow-2xl shadow-[#17182C]/35 border-2 border-white/15 space-y-1.5"
+              className="lg:hidden absolute right-0 top-[calc(100%+10px)] z-40 w-full max-w-xs max-h-[calc(100dvh-90px)] overflow-y-auto rounded-[28px] bg-[#17182C] text-white p-3 shadow-2xl shadow-[#17182C]/35 border-2 border-white/15 space-y-1.5"
             >
               <div className="px-3 py-1.5 flex items-center justify-between border-b border-white/10 mb-1">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C9F34B]">
@@ -191,7 +204,7 @@ function NavigationChrome() {
                 );
               })}
 
-              <div className="pt-2 mt-1 border-t border-white/10">
+              <div className="pt-2 mt-1 border-t border-white/10 space-y-1.5">
                 <Link
                   href="/matches?new=1"
                   onClick={() => setMobileMenuOpen(false)}
@@ -200,6 +213,17 @@ function NavigationChrome() {
                   <Swords className="w-4 h-4" />
                   <span>Start Quick Match</span>
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void logout();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-white/10 hover:bg-red-500/20 text-white/85 hover:text-red-200 py-2 px-4 text-xs font-extrabold transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out / Lock Site</span>
+                </button>
               </div>
             </nav>
           </>
@@ -222,7 +246,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NavigationChrome />
       </Suspense>
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 pt-4 pb-12">
+      <main className="flex-1 mx-auto w-full min-w-0 max-w-7xl px-3 sm:px-6 pt-4 pb-12">
         {children}
       </main>
     </div>
