@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthenticatedRequest, unauthorizedResponse } from '@/lib/auth';
+import { getGroqApiKeys, shouldFailoverStatus } from '@/lib/ai/groq-keys';
 import type { InsightContextType } from '@/lib/ai/build-summary';
 
 interface InsightsRequestBody {
@@ -22,8 +23,8 @@ const CONTEXT_INSTRUCTIONS: Record<InsightContextType, string> = {
 
 export async function POST(req: NextRequest) {
   if (!isAuthenticatedRequest(req)) return unauthorizedResponse();
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
+  const apiKeys = getGroqApiKeys();
+  if (apiKeys.length === 0) {
     return NextResponse.json(
       { error: 'GROQ_API_KEY is not configured on the server.' },
       { status: 500 }
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
       'Keep headline under 10 words, highlightStat a short 2-5 word badge (e.g., "+14 Pt Margin" or "Set 2 Decider"), and bullets strictly 3 concise sentences (under 24 words each).',
     ].join(' ');
 
-    const callGroq = async (model: string) =>
+    const callGroq = async (apiKey: string, model: string) =>
       fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -72,8 +73,18 @@ export async function POST(req: NextRequest) {
     const candidateModels = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'];
     let groqRes: Response | null = null;
     for (const model of candidateModels) {
-      groqRes = await callGroq(model);
-      if (groqRes.ok) break;
+      let modelSucceeded = false;
+      for (const apiKey of apiKeys) {
+        groqRes = await callGroq(apiKey, model);
+        if (groqRes.ok) {
+          modelSucceeded = true;
+          break;
+        }
+        if (!shouldFailoverStatus(groqRes.status)) {
+          break;
+        }
+      }
+      if (modelSucceeded) break;
     }
 
     if (!groqRes || !groqRes.ok) {

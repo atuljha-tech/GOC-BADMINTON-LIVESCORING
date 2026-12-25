@@ -81,7 +81,7 @@ function TournamentsContent() {
         <AiTournamentImporter
           onCreated={(created) => {
             setCreateMode('none');
-            router.push(`/tournaments/${created.id}`);
+            router.push(`/tournaments/${created.id}?tab=fixtures`);
           }}
           onSwitchToManual={() => setCreateMode('manual')}
           onCancel={() => setCreateMode('none')}

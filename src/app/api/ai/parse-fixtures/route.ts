@@ -17,17 +17,67 @@ export interface ParsedTournamentFixtures {
   playersPerTeam: number;
   teams: string[];
   fixtures: ParsedFixtureItem[];
+  fixturesSource?: 'image' | 'auto_generated';
   notes?: string;
 }
 
 function cleanName(value: unknown): string {
-  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+  return typeof value === 'string'
+    ? value
+        .replace(/^\s*(?:match|m|fixture|game)\s*#?\d+\s*[:.-]\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : '';
+}
+
+function normalizeTeamKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
   const n = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
   if (Number.isNaN(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function splitMatchString(text: string): [string, string] | null {
+  const cleaned = text.replace(/^\s*(?:match|fixture|game|m)?\s*#?\d+\s*[:.)-]\s*/i, '').trim();
+  const parts = cleaned.split(/\s+(?:vs\.?|v\/s|v\.?|x|versus|against)\s+|\s+[-–—]\s+/i);
+  if (parts.length >= 2) {
+    const a = cleanName(parts[0]);
+    const b = cleanName(parts[1]);
+    if (a && b) return [a, b];
+  }
+  return null;
+}
+
+function buildRoundRobinPairs(teams: string[]): ParsedFixtureItem[] {
+  const result: ParsedFixtureItem[] = [];
+  for (let i = 0; i < teams.length; i++) {
+    for (let j = i + 1; j < teams.length; j++) {
+      result.push({
+        teamA: teams[i],
+        teamB: teams[j],
+        roundLabel: `Match ${result.length + 1}`,
+      });
+    }
+  }
+  return result;
+}
+
+function buildKnockoutPairs(teams: string[]): ParsedFixtureItem[] {
+  const result: ParsedFixtureItem[] = [];
+  for (let i = 0; i + 1 < teams.length; i += 2) {
+    result.push({
+      teamA: teams[i],
+      teamB: teams[i + 1],
+      roundLabel: teams.length <= 2 ? 'Final' : teams.length <= 4 ? 'Semi-Final' : `Match ${result.length + 1}`,
+    });
+  }
+  return result;
 }
 
 export async function POST(req: NextRequest) {
@@ -57,9 +107,10 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = [
       'You are an expert OCR and badminton tournament schedule parser.',
-      'Extract all visible tournament details, unique team names, and match fixtures accurately from the provided image.',
-      'Never invent fake teams or matchups that are not present in the image.',
-      'If a field is not shown in the image, return null for it.',
+      'Your MOST IMPORTANT job is to extract EVERY match fixture (teamA vs teamB) AND EVERY unique team name visible in the image.',
+      'Look closely for matchups written as "Team A vs Team B", "Team A v/s Team B", "Team A - Team B", two columns in a table, or bracket pairings.',
+      'Never invent fake teams or matchups that are not in the image.',
+      'If a metadata field is not visible in the image, return null for it.',
       'Respond strictly in valid JSON with exact keys:',
       '{',
       '  "tournamentName": string | null,',
@@ -72,12 +123,12 @@ export async function POST(req: NextRequest) {
       '  "fixtures": [{"teamA": string, "teamB": string, "roundLabel": string | null}],',
       '  "notes": string | null',
       '}',
-      'Ensure every teamA and teamB in fixtures matches the exact spelling in the teams array.',
+      'IMPORTANT: Every teamA and teamB in fixtures must use the exact spelling from the teams array.',
       'Preserve the order of fixtures from top to bottom as shown in the image.',
     ].join(' ');
 
     const userPrompt =
-      'Read this badminton tournament fixtures image carefully (it may be a table, poster, WhatsApp screenshot, bracket, or handwritten schedule). Extract the tournament name, venue, format, sets per match, points per set, players per team, all unique team names, and every matchup (teamA vs teamB with round/match label if visible).';
+      'Read this badminton tournament fixtures image carefully (table, poster, WhatsApp screenshot, bracket, or handwritten schedule). Extract the tournament name, venue, format, sets per match, points per set, players per team, ALL unique team names, and EVERY matchup as {"teamA": "...", "teamB": "...", "roundLabel": "..."}. Do not skip any row.';
 
     const raw = await callGroqVisionJson({
       imageDataUrl: body.imageDataUrl,
@@ -85,12 +136,19 @@ export async function POST(req: NextRequest) {
       userPrompt,
     });
 
-    // Normalize teams & fixtures cleanly
+    // Fuzzy-safe team registry
     const seenTeams = new Map<string, string>();
-    const addTeam = (rawName: unknown): string => {
-      const cleaned = cleanName(rawName);
+    const registerTeam = (rawVal: unknown): string => {
+      let rawStr = '';
+      if (typeof rawVal === 'string') {
+        rawStr = rawVal;
+      } else if (rawVal && typeof rawVal === 'object' && 'name' in rawVal) {
+        rawStr = String((rawVal as { name?: unknown }).name ?? '');
+      }
+      const cleaned = cleanName(rawStr);
       if (!cleaned) return '';
-      const key = cleaned.toLowerCase();
+      const key = normalizeTeamKey(cleaned);
+      if (!key) return '';
       const existing = seenTeams.get(key);
       if (existing) return existing;
       seenTeams.set(key, cleaned);
@@ -98,20 +156,52 @@ export async function POST(req: NextRequest) {
     };
 
     if (Array.isArray(raw.teams)) {
-      for (const t of raw.teams) addTeam(t);
+      for (const t of raw.teams) registerTeam(t);
     }
 
-    const fixtures: ParsedFixtureItem[] = [];
-    if (Array.isArray(raw.fixtures)) {
-      for (let i = 0; i < raw.fixtures.length; i++) {
-        const item = raw.fixtures[i] as Record<string, unknown> | null;
-        if (!item) continue;
-        const teamA = addTeam(item.teamA);
-        const teamB = addTeam(item.teamB);
-        if (!teamA || !teamB || teamA.toLowerCase() === teamB.toLowerCase()) continue;
-        const roundLabel = cleanName(item.roundLabel) || `Match ${fixtures.length + 1}`;
-        fixtures.push({ teamA, teamB, roundLabel });
+    // Read fixtures from multiple possible keys in case model varies phrasing
+    const rawFixtureList =
+      (Array.isArray(raw.fixtures) && raw.fixtures) ||
+      (Array.isArray(raw.matches) && raw.matches) ||
+      (Array.isArray(raw.schedule) && raw.schedule) ||
+      (Array.isArray(raw.games) && raw.games) ||
+      [];
+
+    let fixtures: ParsedFixtureItem[] = [];
+    for (let i = 0; i < rawFixtureList.length; i++) {
+      const entry = rawFixtureList[i];
+      let rawA: unknown;
+      let rawB: unknown;
+      let roundLabel = '';
+
+      if (typeof entry === 'string') {
+        const pair = splitMatchString(entry);
+        if (!pair) continue;
+        [rawA, rawB] = pair;
+      } else if (entry && typeof entry === 'object') {
+        const obj = entry as Record<string, unknown>;
+        roundLabel = cleanName(obj.roundLabel ?? obj.round ?? obj.label ?? obj.matchNumber);
+        rawA = obj.teamA ?? obj.team_a ?? obj.team1 ?? obj.home ?? obj.sideA;
+        rawB = obj.teamB ?? obj.team_b ?? obj.team2 ?? obj.away ?? obj.sideB;
+
+        if ((!rawA || !rawB) && typeof (obj.match ?? obj.fixture ?? obj.teams ?? obj.pair) === 'string') {
+          const pair = splitMatchString(String(obj.match ?? obj.fixture ?? obj.teams ?? obj.pair));
+          if (pair) [rawA, rawB] = pair;
+        } else if ((!rawA || !rawB) && Array.isArray(obj.teams) && obj.teams.length >= 2) {
+          rawA = obj.teams[0];
+          rawB = obj.teams[1];
+        }
       }
+
+      const teamA = registerTeam(rawA);
+      const teamB = registerTeam(rawB);
+      if (!teamA || !teamB || normalizeTeamKey(teamA) === normalizeTeamKey(teamB)) continue;
+
+      fixtures.push({
+        teamA,
+        teamB,
+        roundLabel: roundLabel || `Match ${fixtures.length + 1}`,
+      });
     }
 
     const teams = Array.from(seenTeams.values());
@@ -129,9 +219,21 @@ export async function POST(req: NextRequest) {
     const format: ParsedTournamentFixtures['format'] =
       rawFormat === 'knockout' || rawFormat === 'custom' || rawFormat === 'round_robin'
         ? rawFormat
-        : fixtures.length > 0
-        ? 'round_robin'
-        : 'custom';
+        : 'round_robin';
+
+    let fixturesSource: ParsedTournamentFixtures['fixturesSource'] = 'image';
+    let notes = cleanName(raw.notes) || undefined;
+
+    if (fixtures.length === 0) {
+      fixturesSource = 'auto_generated';
+      fixtures =
+        format === 'knockout' ? buildKnockoutPairs(teams) : buildRoundRobinPairs(teams);
+      notes =
+        notes ||
+        `No explicit pairings were detected in the image, so ${fixtures.length} ${
+          format === 'knockout' ? 'knockout' : 'round-robin'
+        } fixtures were auto-generated from the ${teams.length} teams.`;
+    }
 
     const result: ParsedTournamentFixtures = {
       tournamentName: cleanName(raw.tournamentName) || 'GOC Badminton Tournament',
@@ -142,7 +244,8 @@ export async function POST(req: NextRequest) {
       playersPerTeam: clampInt(raw.playersPerTeam, defaultPlayers, 2, 12),
       teams,
       fixtures,
-      notes: cleanName(raw.notes) || undefined,
+      fixturesSource,
+      notes,
     };
 
     return NextResponse.json(result);

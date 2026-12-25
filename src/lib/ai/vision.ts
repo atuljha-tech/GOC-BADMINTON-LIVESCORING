@@ -1,13 +1,17 @@
+import { getGroqApiKeys, parseRetryAfterMs, shouldFailoverStatus } from './groq-keys';
+
 /**
  * Shared Groq Vision helper for extracting structured JSON from photos
  * (fixtures sheets, screenshots, handwritten schedules, team rosters).
+ *
+ * Uses live Groq vision model (`qwen/qwen3.8-27b`, overridable via GROQ_VISION_MODEL)
+ * and automatically rotates across all configured Groq API keys on 401/403/429/5xx.
  */
-
-const VISION_MODELS = [
-  'qwen/qwen3.8-27b',
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
-];
+function getVisionModels(): string[] {
+  const custom = process.env.GROQ_VISION_MODEL?.trim();
+  const defaults = ['qwen/qwen3.8-27b'];
+  return custom ? [custom, ...defaults.filter((m) => m !== custom)] : defaults;
+}
 
 function extractJsonObject(raw: string): Record<string, unknown> {
   // Strip reasoning blocks if model emits <think>...</think>
@@ -29,6 +33,10 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
+async function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function callGroqVisionJson({
   imageDataUrl,
   systemPrompt,
@@ -38,61 +46,114 @@ export async function callGroqVisionJson({
   systemPrompt: string;
   userPrompt: string;
 }): Promise<Record<string, unknown>> {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error('GROQ_API_KEY is not configured on the server.');
+  const keys = getGroqApiKeys();
+  if (keys.length === 0) {
+    throw new Error(
+      'GROQ_API_KEY is not configured on the server. Add GROQ_API_KEY (and optional GROQ_API_KEY_2 / GROQ_API_KEY_3) in your environment variables.'
+    );
   }
 
-  let lastError = 'No vision model responded successfully.';
+  const models = getVisionModels();
+  let lastError = 'No Groq vision model responded successfully.';
+  let allRateLimited = true;
+  let shortestRetryMs = Infinity;
 
-  for (const model of VISION_MODELS) {
-    try {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          max_completion_tokens: 2048,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
+  const runRequest = async (apiKey: string, model: string, useJsonFormat: boolean) => {
+    const payload: Record<string, unknown> = {
+      model,
+      temperature: 0.1,
+      max_completion_tokens: 4096,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: userPrompt },
             {
-              role: 'user',
-              content: [
-                { type: 'text', text: userPrompt },
-                {
-                  type: 'image_url',
-                  image_url: { url: imageDataUrl },
-                },
-              ],
+              type: 'image_url',
+              image_url: { url: imageDataUrl },
             },
           ],
-        }),
-      });
-
-      if (!res.ok) {
-        const text = await res.text();
-        lastError = `Model ${model} error (${res.status}): ${text.slice(0, 180)}`;
-        continue;
-      }
-
-      const data = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) {
-        lastError = `Model ${model} returned an empty response.`;
-        continue;
-      }
-
-      return extractJsonObject(content);
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
+        },
+      ],
+    };
+    if (useJsonFormat) {
+      payload.response_format = { type: 'json_object' };
     }
+    return fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  };
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    allRateLimited = true;
+    shortestRetryMs = Infinity;
+
+    for (const model of models) {
+      for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+        const apiKey = keys[kIdx];
+        try {
+          let res = await runRequest(apiKey, model, true);
+
+          // Some vision requests reject response_format=json_object; retry cleanly without it
+          if (res.status === 400) {
+            const firstErr = await res.text();
+            if (/response_format|json/i.test(firstErr)) {
+              res = await runRequest(apiKey, model, false);
+            } else {
+              allRateLimited = false;
+              lastError = `Groq error (400): ${firstErr.slice(0, 200)}`;
+              continue;
+            }
+          }
+
+          if (!res.ok) {
+            const text = await res.text();
+            if (res.status === 429) {
+              const retryMs = parseRetryAfterMs(text);
+              if (retryMs !== null) {
+                shortestRetryMs = Math.min(shortestRetryMs, retryMs);
+              }
+              lastError = 'AI rate limit reached temporarily. Please wait a few seconds and try again.';
+              continue;
+            }
+            allRateLimited = false;
+            lastError = `Groq API error (${res.status}): ${text.slice(0, 200)}`;
+            if (shouldFailoverStatus(res.status)) {
+              continue;
+            }
+            continue;
+          }
+
+          const data = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const content = data.choices?.[0]?.message?.content;
+          if (!content) {
+            allRateLimited = false;
+            lastError = `Model ${model} returned an empty response.`;
+            continue;
+          }
+
+          return extractJsonObject(content);
+        } catch (err) {
+          allRateLimited = false;
+          lastError = err instanceof Error ? err.message : String(err);
+        }
+      }
+    }
+
+    // If every configured key hit a short per-minute rate limit, wait briefly and retry once
+    if (attempt === 0 && allRateLimited && shortestRetryMs > 0 && shortestRetryMs <= 6500) {
+      await sleep(shortestRetryMs + 250);
+      continue;
+    }
+    break;
   }
 
   throw new Error(lastError);

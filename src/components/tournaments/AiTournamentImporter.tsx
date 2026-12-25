@@ -89,6 +89,7 @@ export function AiTournamentImporter({
   const [scanningFixtures, setScanningFixtures] = useState(false);
   const [scanError, setScanError] = useState('');
   const [aiNotes, setAiNotes] = useState<string | null>(null);
+  const [fixturesSource, setFixturesSource] = useState<'image' | 'auto_generated'>('image');
 
   // Extracted / editable tournament state
   const [name, setName] = useState('');
@@ -159,12 +160,13 @@ export function AiTournamentImporter({
         })),
       }));
 
-      const teamIdByName = new Map(builtTeams.map((t) => [t.name.toLowerCase(), t.id]));
+      const normKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const teamIdByName = new Map(builtTeams.map((t) => [normKey(t.name), t.id]));
 
       let rows: DraftFixtureRow[] = data.fixtures
         .map((fx, idx) => {
-          const teamAId = teamIdByName.get(fx.teamA.toLowerCase()) ?? '';
-          const teamBId = teamIdByName.get(fx.teamB.toLowerCase()) ?? '';
+          const teamAId = teamIdByName.get(normKey(fx.teamA)) ?? '';
+          const teamBId = teamIdByName.get(normKey(fx.teamB)) ?? '';
           if (!teamAId || !teamBId || teamAId === teamBId) return null;
           return {
             id: generateId('fix'),
@@ -175,8 +177,11 @@ export function AiTournamentImporter({
         })
         .filter((x): x is DraftFixtureRow => x !== null);
 
-      // If no explicit fixtures were listed in the photo, auto-generate Round Robin
+      let source: 'image' | 'auto_generated' = data.fixturesSource ?? 'image';
+
+      // Fallback guarantee: if no explicit fixtures matched, auto-generate schedule from teams
       if (rows.length === 0 && builtTeams.length >= 2) {
+        source = 'auto_generated';
         const tempCfg: TournamentConfig = {
           numberOfTeams: builtTeams.length,
           playersPerTeam: defaultPlayersCount,
@@ -208,6 +213,7 @@ export function AiTournamentImporter({
       setPlayersStr(String(defaultPlayersCount));
       setTeams(builtTeams);
       setDraftFixtures(rows);
+      setFixturesSource(source);
       setAiNotes(data.notes || null);
       setTeamScanStatus({});
       setStage('review');
@@ -968,11 +974,23 @@ export function AiTournamentImporter({
           {/* Extracted Fixtures Schedule */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-display text-2xl font-extrabold uppercase text-[#17182C]">
-                3. Fixtures ({draftFixtures.length})
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="font-display text-2xl font-extrabold uppercase text-[#17182C]">
+                  3. Fixtures ({draftFixtures.length})
+                </div>
+                <Badge variant={fixturesSource === 'image' ? 'lime' : 'lavender'}>
+                  {fixturesSource === 'image' ? 'Auto-Assigned from Photo' : 'Auto-Generated Schedule'}
+                </Badge>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={handleRegenerateFixtures}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    handleRegenerateFixtures();
+                    setFixturesSource('auto_generated');
+                  }}
+                >
                   <Shuffle className="w-3.5 h-3.5" />
                   <span>Auto-Generate</span>
                 </Button>
@@ -1043,6 +1061,19 @@ export function AiTournamentImporter({
                         </option>
                       ))}
                     </select>
+                    <input
+                      type="text"
+                      value={fx.roundLabel}
+                      onChange={(e) =>
+                        setDraftFixtures((prev) =>
+                          prev.map((row) =>
+                            row.id === fx.id ? { ...row, roundLabel: e.target.value } : row
+                          )
+                        )
+                      }
+                      placeholder={`Match ${idx + 1}`}
+                      className="w-28 rounded-xl bg-white border border-[#17182C]/15 px-2.5 py-1.5 text-[11px] font-bold text-[#17182C]/75"
+                    />
                   </div>
                   <button
                     type="button"
