@@ -7,13 +7,14 @@ import { useGocData } from '@/lib/storage/context';
 import { useAuth } from '@/components/auth/AuthGate';
 import { calculateTournamentStandings } from '@/lib/tournament/standings';
 import { TournamentWizard } from '@/components/tournaments/TournamentWizard';
+import { AiTournamentImporter } from '@/components/tournaments/AiTournamentImporter';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatDate } from '@/lib/utils/format';
-import { Calendar, MapPin, Plus, Sparkles, Trash2, Trophy, X } from 'lucide-react';
+import { Calendar, Camera, MapPin, Plus, Sparkles, Trash2, Trophy, X } from 'lucide-react';
 
 function TournamentsContent() {
   const router = useRouter();
@@ -21,7 +22,13 @@ function TournamentsContent() {
   const { isScorer } = useAuth();
   const { isHydrated, tournaments, deleteTournament, loadDemoTournament } = useGocData();
 
-  const [showWizard, setShowWizard] = useState(() => isScorer && searchParams.get('new') === '1');
+  const [createMode, setCreateMode] = useState<'none' | 'manual' | 'ai'>(() =>
+    isScorer && searchParams.get('new') === '1'
+      ? 'manual'
+      : isScorer && searchParams.get('ai') === '1'
+      ? 'ai'
+      : 'none'
+  );
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const handleLoadDemo = async () => {
@@ -51,24 +58,44 @@ function TournamentsContent() {
               <span>Load Demo Cup</span>
             </Button>
             <Button
-              variant={showWizard ? 'outline' : 'coral'}
+              variant={createMode === 'ai' ? 'outline' : 'lime'}
               size="lg"
-              onClick={() => setShowWizard((v) => !v)}
+              onClick={() => setCreateMode((m) => (m === 'ai' ? 'none' : 'ai'))}
             >
-              {showWizard ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              <span>{showWizard ? 'Close Wizard' : 'Create Tournament'}</span>
+              {createMode === 'ai' ? <X className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
+              <span>{createMode === 'ai' ? 'Close AI Import' : 'AI Quick Create (Photo)'}</span>
+            </Button>
+            <Button
+              variant={createMode === 'manual' ? 'outline' : 'coral'}
+              size="lg"
+              onClick={() => setCreateMode((m) => (m === 'manual' ? 'none' : 'manual'))}
+            >
+              {createMode === 'manual' ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{createMode === 'manual' ? 'Close Wizard' : 'Create Tournament'}</span>
             </Button>
           </div>
         )}
       </div>
 
-      {isScorer && showWizard && (
-        <TournamentWizard
+      {isScorer && createMode === 'ai' && (
+        <AiTournamentImporter
           onCreated={(created) => {
-            setShowWizard(false);
+            setCreateMode('none');
             router.push(`/tournaments/${created.id}`);
           }}
-          onCancel={() => setShowWizard(false)}
+          onSwitchToManual={() => setCreateMode('manual')}
+          onCancel={() => setCreateMode('none')}
+        />
+      )}
+
+      {isScorer && createMode === 'manual' && (
+        <TournamentWizard
+          onCreated={(created) => {
+            setCreateMode('none');
+            router.push(`/tournaments/${created.id}`);
+          }}
+          onSwitchToAi={() => setCreateMode('ai')}
+          onCancel={() => setCreateMode('none')}
         />
       )}
 
@@ -77,20 +104,24 @@ function TournamentsContent() {
           <Card className="h-44 animate-pulse bg-white/60" />
           <Card className="h-44 animate-pulse bg-white/60" />
         </div>
-      ) : tournaments.length === 0 && !showWizard ? (
+      ) : tournaments.length === 0 && createMode === 'none' ? (
         <EmptyState
           title="No Tournaments Yet"
           description={
             isScorer
-              ? 'Use the 4-step Tournament Wizard to launch a Round Robin league or load the GOC Demo Cup.'
+              ? 'Upload a fixtures photo with AI Quick Create, use the 4-step wizard, or load the GOC Demo Cup.'
               : 'No tournaments have been created yet. Check back when a scorer publishes one.'
           }
           action={
             isScorer ? (
               <>
-                <Button variant="coral" onClick={() => setShowWizard(true)}>
+                <Button variant="lime" onClick={() => setCreateMode('ai')}>
+                  <Camera className="w-4 h-4" />
+                  <span>AI Quick Create (Photo)</span>
+                </Button>
+                <Button variant="coral" onClick={() => setCreateMode('manual')}>
                   <Trophy className="w-4 h-4" />
-                  <span>Create Tournament</span>
+                  <span>Create Manually</span>
                 </Button>
                 <Button variant="outline" onClick={handleLoadDemo}>
                   <Sparkles className="w-4 h-4" />

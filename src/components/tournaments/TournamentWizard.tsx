@@ -35,6 +35,7 @@ import {
   Minus,
   Plus,
   Shuffle,
+  Sparkles,
   Trash2,
   Trophy,
   UserPlus,
@@ -81,9 +82,11 @@ function createEmptyTeam(index: number, playersCount: number): Team {
 
 export function TournamentWizard({
   onCreated,
+  onSwitchToAi,
   onCancel,
 }: {
   onCreated: (tournament: Tournament) => void;
+  onSwitchToAi?: () => void;
   onCancel: () => void;
 }) {
   const { settings, saveTournament } = useGocData();
@@ -401,6 +404,19 @@ export function TournamentWizard({
 
   return (
     <Card className="p-5 sm:p-8 border-2 border-[#2638C7]/20">
+      {onSwitchToAi && step === 1 && (
+        <div className="mb-5 rounded-2xl bg-[#C9F34B]/40 border border-[#17182C]/15 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#17182C]">
+            <Sparkles className="w-4 h-4 text-[#2638C7] shrink-0" />
+            <span>Have a photo of the fixtures? Let AI create the tournament &amp; teams automatically!</span>
+          </div>
+          <Button variant="primary" size="sm" onClick={onSwitchToAi}>
+            <Sparkles className="w-3.5 h-3.5 text-[#C9F34B]" />
+            <span>Try AI Quick Create</span>
+          </Button>
+        </div>
+      )}
+
       {/* Stepper Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-[#17182C]/10">
         <div>

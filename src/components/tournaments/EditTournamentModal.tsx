@@ -2,15 +2,17 @@
 
 import React, { useState } from 'react';
 import { Fixture, Team, TeamLogoPreset, Tournament } from '@/types';
+import type { ParsedTeamRoster } from '@/app/api/ai/parse-team/route';
 import { createMatchSet } from '@/lib/scoring/engine';
 import { recomputeFixtureTotals } from '@/lib/tournament/fixtures';
+import { compressImageForVision } from '@/lib/utils/image';
 import { generateId } from '@/lib/utils/id';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { TeamAvatar } from '@/components/ui/ShuttleIcon';
 import { TeamLogoUploader } from '@/components/ui/TeamLogoUploader';
 import { cn } from '@/lib/utils/cn';
-import { Crown, Minus, Plus, Settings2, UserPlus, Users, X } from 'lucide-react';
+import { Crown, Loader2, Minus, Plus, Settings2, Sparkles, UserPlus, Users, X } from 'lucide-react';
 
 const TEAM_COLORS = [
   '#2638C7',
@@ -128,6 +130,46 @@ function EditTournamentForm({
   );
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [scanningTeamId, setScanningTeamId] = useState<string | null>(null);
+  const [teamScanMsg, setTeamScanMsg] = useState<Record<string, { ok?: string; err?: string }>>({});
+
+  const handleScanTeamPhoto = async (teamId: string, teamName: string, file: File | undefined) => {
+    if (!file) return;
+    setTeamScanMsg((prev) => ({ ...prev, [teamId]: {} }));
+    setScanningTeamId(teamId);
+    try {
+      const imageDataUrl = await compressImageForVision(file);
+      const res = await fetch('/api/ai/parse-team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageDataUrl, teamNameHint: teamName }),
+      });
+      const data = (await res.json()) as ParsedTeamRoster & { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || `Failed to scan team photo (${res.status})`);
+      }
+      const nextPlayers = data.players.map((p, idx) => ({
+        id: generateId('plr'),
+        name: p.name,
+        isCaptain: p.isCaptain || (!data.players.some((x) => x.isCaptain) && idx === 0),
+        isDefaultSubstitute: p.isSubstitute,
+      }));
+      setTeams((prev) =>
+        prev.map((tm) => (tm.id === teamId ? { ...tm, players: nextPlayers } : tm))
+      );
+      setTeamScanMsg((prev) => ({
+        ...prev,
+        [teamId]: { ok: `Imported ${nextPlayers.length} players from photo!` },
+      }));
+    } catch (err) {
+      setTeamScanMsg((prev) => ({
+        ...prev,
+        [teamId]: { err: err instanceof Error ? err.message : 'Could not scan team photo.' },
+      }));
+    } finally {
+      setScanningTeamId(null);
+    }
+  };
 
   const stepValue = (
     current: string,
@@ -510,6 +552,49 @@ function EditTournamentForm({
                   )
                 }
               />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold cursor-pointer transition-all',
+                    scanningTeamId === team.id
+                      ? 'bg-[#2638C7]/70 text-white cursor-wait'
+                      : 'bg-[#2638C7] text-white hover:bg-[#1e2ea6]'
+                  )}
+                >
+                  {scanningTeamId === team.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#C9F34B]" />
+                  )}
+                  <span>
+                    {scanningTeamId === team.id
+                      ? 'Scanning Team Photo...'
+                      : 'Scan Team Photo with AI'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={scanningTeamId === team.id}
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      void handleScanTeamPhoto(team.id, team.name, f);
+                    }}
+                  />
+                </label>
+                {teamScanMsg[team.id]?.ok && (
+                  <span className="text-[11px] font-extrabold text-emerald-700">
+                    ✓ {teamScanMsg[team.id].ok}
+                  </span>
+                )}
+                {teamScanMsg[team.id]?.err && (
+                  <span className="text-[11px] font-bold text-red-600">
+                    {teamScanMsg[team.id].err}
+                  </span>
+                )}
+              </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-bold uppercase text-[#17182C]/60">
