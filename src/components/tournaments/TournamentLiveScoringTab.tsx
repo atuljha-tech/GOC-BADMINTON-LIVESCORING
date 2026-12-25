@@ -44,6 +44,7 @@ export function TournamentLiveScoringTab({
   onUpdateFixture,
   onGoToStandings,
   onEditTournament,
+  onAddMatchRequest,
   readOnly = false,
 }: {
   tournament: Tournament;
@@ -52,6 +53,7 @@ export function TournamentLiveScoringTab({
   onUpdateFixture: (updatedFixture: Fixture) => void;
   onGoToStandings: () => void;
   onEditTournament?: () => void;
+  onAddMatchRequest?: () => void;
   readOnly?: boolean;
 }) {
   const allFixtures = useMemo(
@@ -409,6 +411,12 @@ export function TournamentLiveScoringTab({
                 );
               })}
             </select>
+            {onAddMatchRequest && (
+              <Button variant="primary" size="sm" onClick={onAddMatchRequest}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Match</span>
+              </Button>
+            )}
             {onEditTournament && (
               <Button variant="outline" size="sm" onClick={onEditTournament}>
                 <Settings2 className="w-3.5 h-3.5" />

@@ -6,21 +6,27 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { TeamAvatar } from '@/components/ui/ShuttleIcon';
-import { Edit3, Play, Trophy } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Edit3, Play, Plus, Trash2, Trophy } from 'lucide-react';
 import { EditScoreModal } from './EditScoreModal';
 
 export function TournamentFixturesTab({
   tournament,
   onScoreFixture,
   onEditFixtureSave,
+  onAddMatchRequest,
+  onDeleteFixture,
   readOnly = false,
 }: {
   tournament: Tournament;
   onScoreFixture: (fixtureId: string) => void;
   onEditFixtureSave: (updatedFixture: Fixture) => void;
+  onAddMatchRequest?: () => void;
+  onDeleteFixture?: (fixtureId: string) => void;
   readOnly?: boolean;
 }) {
   const [editingFixture, setEditingFixture] = useState<Fixture | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Fixture | null>(null);
   const teamMap = new Map(tournament.teams.map((t) => [t.id, t]));
 
   const allFixtures = [
@@ -40,7 +46,15 @@ export function TournamentFixturesTab({
             teams earn their actual cumulative points scored.
           </p>
         </div>
-        <Badge variant="lavender">{allFixtures.length} Total Fixtures</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="lavender">{allFixtures.length} Total Fixtures</Badge>
+          {!readOnly && onAddMatchRequest && (
+            <Button variant="primary" size="sm" onClick={onAddMatchRequest}>
+              <Plus className="w-4 h-4" />
+              <span>Add Match</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -81,13 +95,30 @@ export function TournamentFixturesTab({
                   )}
                 </div>
 
-                {fixture.status === 'live' ? (
-                  <Badge variant="live">LIVE</Badge>
-                ) : fixture.status === 'completed' ? (
-                  <Badge variant="lime">COMPLETED</Badge>
-                ) : (
-                  <Badge variant="neutral">UPCOMING</Badge>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {fixture.status === 'live' ? (
+                    <Badge variant="live">LIVE</Badge>
+                  ) : fixture.status === 'completed' ? (
+                    <Badge variant="lime">COMPLETED</Badge>
+                  ) : (
+                    <Badge variant="neutral">UPCOMING</Badge>
+                  )}
+                  {!readOnly && onDeleteFixture && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(fixture)}
+                      aria-label="Delete fixture"
+                      title="Delete fixture"
+                      className={
+                        fixture.stage === 'final'
+                          ? 'w-7 h-7 rounded-full hover:bg-white/15 text-white/60 hover:text-red-300 flex items-center justify-center cursor-pointer'
+                          : 'w-7 h-7 rounded-full hover:bg-red-50 text-[#17182C]/40 hover:text-red-600 flex items-center justify-center cursor-pointer'
+                      }
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Teams & Aggregate Score */}
@@ -169,6 +200,19 @@ export function TournamentFixturesTab({
         teamA={editingFixture ? teamMap.get(editingFixture.teamAId) : undefined}
         teamB={editingFixture ? teamMap.get(editingFixture.teamBId) : undefined}
         onSave={onEditFixtureSave}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget && onDeleteFixture) {
+            onDeleteFixture(deleteTarget.id);
+          }
+        }}
+        title="Delete This Fixture?"
+        description="This removes the match and recalculates the Points Table, Player Stats, and Doubles Pair Leaderboards."
+        confirmLabel="Delete Fixture"
       />
     </div>
   );

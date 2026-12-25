@@ -22,6 +22,7 @@ import {
   Flame,
   MapPin,
   Play,
+  Plus,
   Printer,
   Settings2,
   Trash2,
@@ -38,6 +39,7 @@ export function TournamentOverviewTab({
   onExportJson,
   onExportCsv,
   onEditRequest,
+  onAddMatchRequest,
   onDeleteRequest,
   readOnly = false,
 }: {
@@ -50,6 +52,7 @@ export function TournamentOverviewTab({
   onExportJson: () => void;
   onExportCsv: () => void;
   onEditRequest: () => void;
+  onAddMatchRequest?: () => void;
   onDeleteRequest: () => void;
   readOnly?: boolean;
 }) {
@@ -101,6 +104,12 @@ export function TournamentOverviewTab({
           </div>
 
           <div className="no-print flex flex-wrap items-center gap-2">
+            {!readOnly && onAddMatchRequest && (
+              <Button variant="primary" size="sm" onClick={onAddMatchRequest}>
+                <Plus className="w-4 h-4" />
+                <span>Add Match</span>
+              </Button>
+            )}
             {!readOnly && (
               <Button variant="lime" size="sm" onClick={onEditRequest}>
                 <Settings2 className="w-4 h-4" />

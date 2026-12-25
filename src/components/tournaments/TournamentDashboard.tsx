@@ -24,6 +24,7 @@ import { TournamentPairStatsTab } from './TournamentPairStatsTab';
 import { TournamentHistoryTab } from './TournamentHistoryTab';
 import { FinalsCelebration } from './FinalsCelebration';
 import { EditTournamentModal } from './EditTournamentModal';
+import { AddFixtureModal } from './AddFixtureModal';
 import {
   Activity,
   Award,
@@ -79,6 +80,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
   );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showAddMatchModal, setShowAddMatchModal] = useState(false);
 
   const standings = useMemo(() => calculateTournamentStandings(tournament), [tournament]);
   const playerStats = useMemo(() => calculateTournamentPlayerStats(tournament), [tournament]);
@@ -136,6 +138,70 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
     });
     setSelectedFixtureId(finalFix.id);
     setActiveTab('scoring');
+  };
+
+  const handleAddFixture = async (newFixture: Fixture, openLiveScoring: boolean) => {
+    const nextFixtures = [...tournament.fixtures, newFixture].map((f, idx) => ({
+      ...f,
+      order: idx + 1,
+    }));
+    const allLeagueDone = nextFixtures.every((f) => f.status === 'completed');
+
+    let nextStatus: Tournament['status'] = tournament.status;
+    if (tournament.status !== 'completed') {
+      if (tournament.finalFixture) {
+        nextStatus = tournament.finalFixture.status === 'live' ? 'finals_live' : 'finals_ready';
+      } else {
+        nextStatus = allLeagueDone ? 'finals_ready' : 'league';
+      }
+    }
+
+    await saveTournament({
+      ...tournament,
+      fixtures: nextFixtures,
+      status: nextStatus,
+    });
+
+    if (openLiveScoring) {
+      setSelectedFixtureId(newFixture.id);
+      setActiveTab('scoring');
+    }
+  };
+
+  const handleDeleteFixture = async (fixtureId: string) => {
+    const isFinal = tournament.finalFixture?.id === fixtureId;
+    const nextFixtures = isFinal
+      ? tournament.fixtures
+      : tournament.fixtures
+          .filter((f) => f.id !== fixtureId)
+          .map((f, idx) => ({ ...f, order: idx + 1 }));
+    const nextFinal = isFinal ? null : tournament.finalFixture;
+    const allLeagueDone =
+      nextFixtures.length > 0 && nextFixtures.every((f) => f.status === 'completed');
+
+    let nextStatus: Tournament['status'] = tournament.status;
+    let championTeamId = tournament.championTeamId;
+    let runnerUpTeamId = tournament.runnerUpTeamId;
+    if (isFinal) {
+      nextStatus = allLeagueDone ? 'finals_ready' : 'league';
+      championTeamId = null;
+      runnerUpTeamId = null;
+    } else if (tournament.status !== 'completed' && !nextFinal) {
+      nextStatus = allLeagueDone ? 'finals_ready' : 'league';
+    }
+
+    await saveTournament({
+      ...tournament,
+      fixtures: nextFixtures,
+      finalFixture: nextFinal,
+      status: nextStatus,
+      championTeamId,
+      runnerUpTeamId,
+    });
+
+    if (selectedFixtureId === fixtureId) {
+      setSelectedFixtureId(nextFixtures[0]?.id ?? null);
+    }
   };
 
   const handleUpdateTiebreakOrder = async (orderedTeamIds: string[]) => {
@@ -253,6 +319,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onExportJson={handleExportJson}
           onExportCsv={handleExportCsv}
           onEditRequest={() => setShowEditModal(true)}
+          onAddMatchRequest={() => setShowAddMatchModal(true)}
           onDeleteRequest={() => setShowDeleteConfirm(true)}
           readOnly={!isScorer}
         />
@@ -266,6 +333,8 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
             setActiveTab('scoring');
           }}
           onEditFixtureSave={handleUpdateFixture}
+          onAddMatchRequest={() => setShowAddMatchModal(true)}
+          onDeleteFixture={handleDeleteFixture}
           readOnly={!isScorer}
         />
       )}
@@ -278,6 +347,7 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
           onUpdateFixture={handleUpdateFixture}
           onGoToStandings={() => setActiveTab('standings')}
           onEditTournament={isScorer ? () => setShowEditModal(true) : undefined}
+          onAddMatchRequest={isScorer ? () => setShowAddMatchModal(true) : undefined}
           readOnly={!isScorer}
         />
       )}
@@ -318,6 +388,13 @@ export function TournamentDashboard({ tournament }: { tournament: Tournament }) 
             onSave={async (updated) => {
               await saveTournament(updated);
             }}
+          />
+
+          <AddFixtureModal
+            open={showAddMatchModal}
+            onClose={() => setShowAddMatchModal(false)}
+            tournament={tournament}
+            onAdd={handleAddFixture}
           />
 
           <ConfirmDialog
